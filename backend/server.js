@@ -1,3 +1,4 @@
+
 import cors from 'cors'
 import cookieParser from 'cookie-parser'
 import dotenv from 'dotenv'
@@ -21,14 +22,17 @@ app.use(cors({
   origin: process.env.CLIENT_URL || 'http://localhost:5173',
   credentials: true,
 }))
+
 app.use(express.json({ limit: '200kb' }))
 app.use(cookieParser())
+
 app.use('/api/uploads/settings', express.static(settingsUploadDirectory, {
   fallthrough: false,
   immutable: true,
   index: false,
   maxAge: '1y',
 }))
+
 app.use('/api/uploads/questions', express.static(questionUploadDirectory, {
   fallthrough: false,
   immutable: true,
@@ -37,28 +41,40 @@ app.use('/api/uploads/questions', express.static(questionUploadDirectory, {
 }))
 
 app.get('/api/health', (req, res) => {
-  res.status(200).json({ success: true, message: 'API is running.' })
+  res.status(200).json({
+    success: true,
+    message: 'API is running.',
+  })
 })
+
 app.use('/api/auth', authRoutes)
 app.use('/api/v1/public', publicRoutes)
 app.use('/api/admin', adminRoutes)
 app.use('/api/v1/admin', adminRoutes)
 app.use('/api/v1/student', studentRoutes)
+
 app.use(notFoundHandler)
 app.use(errorHandler)
 
-try {
-  if (!process.env.JWT_SECRET) {
-    throw new Error('JWT_SECRET must be set in the backend environment.')
-  }
+// Start backend without top-level await
+async function startServer() {
+  try {
+    if (!process.env.JWT_SECRET) {
+      throw new Error('JWT_SECRET must be set in the backend environment.')
+    }
 
-  await connectDB()
-  await initializeWebsiteSettings()
-  app.listen(port, () => {
-    console.log(`Testory API listening on http://localhost:${port}`)
-  })
-} catch (error) {
-  console.error('Backend startup failed. Check MongoDB and backend environment configuration.')
-  console.error(error.message)
-  process.exitCode = 1
+    await connectDB()
+    await initializeWebsiteSettings()
+
+    app.listen(port, '0.0.0.0', () => {
+      console.log(`Testory API listening on port ${port}`)
+    })
+
+  } catch (error) {
+    console.error('Backend startup failed.')
+    console.error(error)
+    process.exit(1)
+  }
 }
+
+startServer()
