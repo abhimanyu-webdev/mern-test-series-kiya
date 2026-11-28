@@ -1,0 +1,64 @@
+import cors from 'cors'
+import cookieParser from 'cookie-parser'
+import dotenv from 'dotenv'
+import express from 'express'
+import { connectDB } from './config/db.js'
+import { errorHandler, notFoundHandler } from './middleware/errorHandler.js'
+import adminRoutes from './routes/adminRoutes.js'
+import authRoutes from './routes/authRoutes.js'
+import studentRoutes from './routes/studentRoutes.js'
+import publicRoutes from './routes/publicRoutes.js'
+import { initializeWebsiteSettings } from './models/WebsiteSettings.js'
+import { settingsUploadDirectory } from './utils/settingsUploads.js'
+import { questionUploadDirectory } from './utils/questionUploads.js'
+
+dotenv.config()
+
+const app = express()
+const port = Number(process.env.PORT) || 5000
+
+app.use(cors({
+  origin: process.env.CLIENT_URL || 'http://localhost:5173',
+  credentials: true,
+}))
+app.use(express.json({ limit: '200kb' }))
+app.use(cookieParser())
+app.use('/api/uploads/settings', express.static(settingsUploadDirectory, {
+  fallthrough: false,
+  immutable: true,
+  index: false,
+  maxAge: '1y',
+}))
+app.use('/api/uploads/questions', express.static(questionUploadDirectory, {
+  fallthrough: false,
+  immutable: true,
+  index: false,
+  maxAge: '1y',
+}))
+
+app.get('/api/health', (req, res) => {
+  res.status(200).json({ success: true, message: 'API is running.' })
+})
+app.use('/api/auth', authRoutes)
+app.use('/api/v1/public', publicRoutes)
+app.use('/api/admin', adminRoutes)
+app.use('/api/v1/admin', adminRoutes)
+app.use('/api/v1/student', studentRoutes)
+app.use(notFoundHandler)
+app.use(errorHandler)
+
+try {
+  if (!process.env.JWT_SECRET) {
+    throw new Error('JWT_SECRET must be set in the backend environment.')
+  }
+
+  await connectDB()
+  await initializeWebsiteSettings()
+  app.listen(port, () => {
+    console.log(`Testory API listening on http://localhost:${port}`)
+  })
+} catch (error) {
+  console.error('Backend startup failed. Check MongoDB and backend environment configuration.')
+  console.error(error.message)
+  process.exitCode = 1
+}
