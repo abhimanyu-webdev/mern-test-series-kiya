@@ -1,0 +1,132 @@
+export const settingsSections = [
+  {
+    key: "general",
+    label: "General Settings",
+    description: "Set your public website identity, locale, and regional defaults.",
+    fields: [
+      { key: "websiteName", label: "Website Name", required: true, description: "Shown across the public learning experience." },
+      { key: "tagline", label: "Website Tagline", description: "A short statement that describes your platform." },
+      { key: "websiteUrl", label: "Website URL", type: "url", required: true, description: "The canonical public URL for your website." },
+      { key: "description", label: "Website Description", type: "textarea", description: "A concise summary used by public pages." },
+      { key: "defaultLanguage", label: "Default Language", readOnly: true, description: "This application currently supports its English interface only." },
+      { key: "defaultCountry", label: "Default Country", type: "country", required: true },
+      { key: "currency", label: "Currency", required: true, description: "Stored as regional metadata; checkout is not yet integrated." },
+      { key: "timezone", label: "Timezone", required: true, description: "Use an IANA timezone, for example Asia/Kolkata." },
+    ],
+  },
+  {
+    key: "branding",
+    label: "Logo & Branding",
+    description: "Upload public and admin marks and choose the website color palette.",
+    fields: [
+      { key: "logoUrl", label: "Website Logo", type: "upload", asset: "logo", description: "PNG, JPEG, or WebP; up to 5 MB." },
+      { key: "faviconUrl", label: "Favicon", type: "upload", asset: "favicon", description: "PNG or ICO; up to 5 MB." },
+      { key: "adminLogoUrl", label: "Admin Logo", type: "upload", asset: "adminLogo", description: "Displayed in the admin sidebar." },
+      { key: "primaryColor", label: "Primary Color", type: "color", required: true, description: "Used for primary actions and public theme accents." },
+      { key: "secondaryColor", label: "Secondary Color", type: "color", required: true, description: "Used as the supporting brand color." },
+    ],
+  },
+  {
+    key: "contact",
+    label: "Contact Information",
+    description: "Provide public support channels and office details.",
+    fields: [
+      { key: "contactEmail", label: "Contact Email", type: "email" },
+      { key: "supportEmail", label: "Support Email", type: "email" },
+      { key: "phoneNumber", label: "Phone Number", type: "tel" },
+      { key: "whatsappNumber", label: "WhatsApp Number", type: "tel" },
+      { key: "officeAddress", label: "Office Address", type: "textarea" },
+      { key: "googleMapsUrl", label: "Google Maps URL", type: "url", description: "Optional public map link." },
+    ],
+  },
+  {
+    key: "seo",
+    label: "SEO Settings",
+    description: "Control the default page metadata and search preview.",
+    fields: [
+      { key: "defaultMetaTitle", label: "Default Meta Title" },
+      { key: "defaultMetaDescription", label: "Default Meta Description", type: "textarea" },
+      { key: "metaKeywords", label: "Meta Keywords", type: "textarea" },
+      { key: "googleAnalyticsId", label: "Google Analytics ID", description: "Stored for analytics integration; no analytics script is loaded by this app." },
+      { key: "searchConsoleVerificationCode", label: "Google Search Console Verification Code" },
+      { key: "defaultOgImage", label: "Default OG Image", type: "upload", asset: "ogImage", description: "Uploaded image is applied to public Open Graph metadata." },
+    ],
+  },
+  {
+    key: "social",
+    label: "Social Media",
+    description: "Add the official public profiles for your organization.",
+    fields: [
+      { key: "facebookUrl", label: "Facebook URL", type: "url" },
+      { key: "instagramUrl", label: "Instagram URL", type: "url" },
+      { key: "linkedinUrl", label: "LinkedIn URL", type: "url" },
+      { key: "youtubeUrl", label: "YouTube URL", type: "url" },
+      { key: "xUrl", label: "X / Twitter URL", type: "url" },
+    ],
+  },
+  {
+    key: "email",
+    label: "Email Configuration",
+    description: "Configure SMTP delivery and send a real test email.",
+    fields: [
+      { key: "smtpHost", label: "SMTP Host" },
+      { key: "smtpPort", label: "SMTP Port", type: "number" },
+      { key: "smtpUsername", label: "SMTP Username" },
+      { key: "smtpPassword", label: "SMTP Password", type: "secret", secretConfiguredKey: "smtpPasswordConfigured", clearKey: "clearSmtpPassword" },
+      { key: "encryptionType", label: "Encryption Type", type: "select", options: [["tls", "TLS"], ["ssl", "SSL"], ["none", "None"]] },
+      { key: "fromEmail", label: "From Email", type: "email" },
+      { key: "fromName", label: "From Name" },
+    ],
+  },
+  {
+    key: "payment",
+    label: "Payment Settings",
+    description: "Credentials can be saved securely; payment processing is not enabled in this project.",
+    fields: [
+      { key: "gateway", label: "Payment Gateway", type: "select", options: [["razorpay", "Razorpay"], ["stripe", "Stripe"]] },
+      { key: "mode", label: "Payment Mode", type: "select", options: [["test", "Test"], ["live", "Live"]] },
+      { key: "apiKey", label: "API Key", type: "secret", secretConfiguredKey: "apiKeyConfigured", clearKey: "clearApiKey" },
+      { key: "apiSecret", label: "API Secret", type: "secret", secretConfiguredKey: "apiSecretConfigured", clearKey: "clearApiSecret" },
+    ],
+  },
+  {
+    key: "legal",
+    label: "Legal & Footer",
+    description: "Publish plain-text legal content and public footer copy.",
+    fields: [
+      { key: "aboutUs", label: "About Us", type: "textarea" },
+      { key: "privacyPolicy", label: "Privacy Policy", type: "textarea" },
+      { key: "termsAndConditions", label: "Terms & Conditions", type: "textarea" },
+      { key: "refundPolicy", label: "Refund Policy", type: "textarea" },
+      { key: "footerDescription", label: "Footer Description", type: "textarea" },
+      { key: "copyrightText", label: "Copyright Text" },
+    ],
+  },
+  {
+    key: "notifications",
+    label: "Notifications",
+    description: "Control the admin emails sent for supported platform events.",
+    fields: [
+      { key: "emailNotifications", label: "Enable Email Notifications", type: "toggle", description: "Controls admin event alerts; account verification emails remain enabled for authentication." },
+      { key: "newStudentRegistrationNotification", label: "New Student Registration Notification", type: "toggle" },
+      { key: "testSubmissionNotification", label: "Test Submission Notification", type: "toggle" },
+      { key: "adminNotificationEmail", label: "Admin Notification Email", type: "email", required: true },
+    ],
+  },
+  {
+    key: "security",
+    label: "Security & Maintenance",
+    description: "Maintenance mode and session controls are enforced by the backend.",
+    fields: [
+      { key: "websiteStatus", label: "Website Status", type: "select", options: [["active", "Active"], ["maintenance", "Maintenance"]] },
+      { key: "maintenanceMessage", label: "Maintenance Message", type: "textarea", required: true },
+      { key: "allowAdminAccessDuringMaintenance", label: "Allow Admin Access During Maintenance", type: "toggle" },
+      { key: "maximumLoginAttempts", label: "Maximum Login Attempts", type: "number", required: true, description: "Failed sign-ins are temporarily locked for 15 minutes after this limit." },
+      { key: "sessionTimeoutMinutes", label: "Session Timeout (Minutes)", type: "number", required: true, description: "Applies to new sessions; existing sessions expire on their current schedule." },
+    ],
+  },
+]
+
+export const settingsSectionByKey = Object.fromEntries(
+  settingsSections.map((section) => [section.key, section]),
+)
