@@ -17,14 +17,6 @@ const menuSections = [
       { label: "Test series", to: "/admin/test-series", icon: "series", permission: "testSeries.view" },
       { label: "Question bank", to: "/admin/questions", icon: "questions", permission: "questions.view" },
       { label: "Attempt reviews & results", to: "/admin/attempt-reviews", icon: "review", permission: "attemptReviews.view" },
-      {
-        key: "settings",
-        label: "Website Settings",
-        to: "/admin/settings/general",
-        icon: "settings",
-        permission: "settings.view",
-        children: settingsSections.map(({ key, label }) => ({ label, to: `/admin/settings/${key}` })),
-      },
     ],
   },
   {
@@ -48,6 +40,14 @@ const menuSections = [
   {
     label: "Access control",
     items: [
+      {
+        key: "settings",
+        label: "Website Settings",
+        to: "/admin/settings/general",
+        icon: "settings",
+        permission: "settings.view",
+        children: settingsSections.map(({ key, label }) => ({ label, to: `/admin/settings/${key}` })),
+      },
       { label: "Roles & Permissions", to: "/admin/roles-permissions", icon: "access", superAdmin: true },
     ],
   },
