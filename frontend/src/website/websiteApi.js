@@ -6,7 +6,6 @@ const websiteApi = axios.create({
   timeout: 30000,
   headers: {
     Accept: "application/json",
-    "Content-Type": "application/json",
   },
 });
 
@@ -14,6 +13,10 @@ export function getPublicCatalog(parameters = {}) {
   return websiteApi.get("/catalog", {
     params: parameters,
   });
+}
+
+export function getPublicSettings() {
+  return websiteApi.get("/settings");
 }
 
 export default websiteApi;
