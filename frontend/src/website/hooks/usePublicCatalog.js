@@ -23,7 +23,9 @@ export default function usePublicCatalog(parameters = {}) {
   const query = useMemo(() => {
     const entries = Object.entries(parameters).filter(
       ([, value]) =>
-        value !== "" && value !== undefined && value !== null
+        value !== "" &&
+        value !== undefined &&
+        value !== null
     );
 
     return new URLSearchParams(entries).toString();
@@ -38,6 +40,7 @@ export default function usePublicCatalog(parameters = {}) {
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
 
     const params = Object.fromEntries(
       new URLSearchParams(query)
@@ -50,9 +53,17 @@ export default function usePublicCatalog(parameters = {}) {
       error: "",
     }));
 
-    getPublicCatalog(params)
+    getPublicCatalog(params, {
+      signal: controller.signal,
+    })
       .then(({ data }) => {
         if (!active) return;
+
+        if (data?.success === false) {
+          throw new Error(
+            data?.message || "Unable to load test catalogue."
+          );
+        }
 
         const catalogData = data?.data || {};
 
@@ -61,13 +72,16 @@ export default function usePublicCatalog(parameters = {}) {
           catalog: {
             ...emptyCatalog,
             ...catalogData,
+
             testSeries: Array.isArray(catalogData.testSeries)
               ? catalogData.testSeries
               : [],
+
             categories: {
               ...emptyCatalog.categories,
               ...(catalogData.categories || {}),
             },
+
             pagination:
               catalogData.pagination ||
               data?.pagination ||
@@ -78,7 +92,7 @@ export default function usePublicCatalog(parameters = {}) {
         });
       })
       .catch((error) => {
-        if (!active) return;
+        if (!active || error.code === "ERR_CANCELED") return;
 
         setRequest((previous) => ({
           query,
@@ -96,14 +110,19 @@ export default function usePublicCatalog(parameters = {}) {
 
     return () => {
       active = false;
+      controller.abort();
     };
   }, [query]);
 
   const isCurrentRequest = request.query === query;
 
   return {
-    catalog: isCurrentRequest ? request.catalog : emptyCatalog,
+    catalog: isCurrentRequest
+      ? request.catalog
+      : emptyCatalog,
+
     loading: !isCurrentRequest || request.loading,
+
     error: isCurrentRequest ? request.error : "",
   };
 }
