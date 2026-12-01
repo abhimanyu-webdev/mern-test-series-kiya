@@ -1,7 +1,8 @@
 import axios from "axios"
+import apiBaseUrl from "../services/apiBaseUrl"
 
 const studentApi = axios.create({
-  baseURL: "/api/v1/student",
+  baseURL: `${apiBaseUrl}/v1/student`,
   withCredentials: true,
 })
 

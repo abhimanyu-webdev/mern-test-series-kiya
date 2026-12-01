@@ -1,15 +1,14 @@
 
 import axios from "axios";
+import apiBaseUrl from "../services/apiBaseUrl";
 
 const websiteApi = axios.create({
-  // Requests will go through the Vercel rewrite
-  baseURL: "/api/v1/public",
+  baseURL: `${apiBaseUrl}/v1/public`,
 
   timeout: 30000,
 
   headers: {
     Accept: "application/json",
-    "Content-Type": "application/json",
   },
 });
 

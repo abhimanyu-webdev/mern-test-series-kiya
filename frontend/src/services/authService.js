@@ -1,8 +1,9 @@
 import axios from "axios";
+import apiBaseUrl from "./apiBaseUrl";
 import retryRateLimitedRequest from "./retryRateLimitedRequest";
 
 const API = axios.create({
-    baseURL: "/api",
+    baseURL: apiBaseUrl,
     withCredentials: true,
 });
 

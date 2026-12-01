@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react"
 import axios from "axios"
+import apiBaseUrl from "./apiBaseUrl"
 import SiteSettingsContext from "./siteSettingsStore"
 
-const publicSettingsApi = axios.create({ baseURL: "/api/v1/public" })
+const publicSettingsApi = axios.create({ baseURL: `${apiBaseUrl}/v1/public` })
 
 function setMetaTag(selector, attributes, content) {
   let element = document.head.querySelector(selector)
