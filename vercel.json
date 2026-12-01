@@ -1,12 +1,13 @@
+
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": "https://api.kiyalearningtestseries.com/api/$1"
+      "source": "/api/:path*",
+      "destination": "https://api.kiyalearningtestseries.com/api/:path*"
     },
     {
-      "source": "/(.*)",
+      "source": "/:path*",
       "destination": "/index.html"
     }
   ]
