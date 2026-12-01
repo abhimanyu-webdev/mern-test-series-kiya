@@ -1,8 +1,7 @@
-
 import axios from "axios";
 
 const api = axios.create({
-    baseURL: `${import.meta.env.VITE_API_URL}/api/v1`,
+    baseURL: "https://api.kiyalearningtestseries.com/api/v1",
     timeout: 30000,
     headers: {
         Accept: "application/json",
