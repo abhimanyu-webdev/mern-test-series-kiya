@@ -1,8 +1,7 @@
-
 import axios from "axios";
 
 const websiteApi = axios.create({
-  baseURL: "/api/v1/public",
+  baseURL: "https://api.kiyalearningtestseries.com/api/v1/public",
   timeout: 30000,
   headers: {
     Accept: "application/json",
