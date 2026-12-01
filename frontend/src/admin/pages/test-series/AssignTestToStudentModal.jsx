@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { assignAdminStudentTest, getAdminStudents } from "../../services/adminApi"
+import { assignAdminStudentTest, getAssignableStudents } from "../../services/adminApi"
 
 function AssignTestToStudentModal({ testSeries, onClose, onAssigned }) {
   const [students, setStudents] = useState([])
@@ -13,7 +13,7 @@ function AssignTestToStudentModal({ testSeries, onClose, onAssigned }) {
     let active = true
     const timer = window.setTimeout(() => {
       setLoading(true)
-      getAdminStudents({ page: 1, limit: 100, search: search.trim() })
+      getAssignableStudents({ page: 1, limit: 100, search: search.trim() })
         .then(({ data }) => {
           if (!active) return
           setStudents(data.data.students)

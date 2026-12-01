@@ -52,12 +52,13 @@ export const adminPermissionGroups = [
   },
   {
     key: 'testSeries',
-    label: 'Test series',
+    label: 'Test series & Test Library',
     permissions: [
       { key: 'testSeries.view', label: 'View' },
       { key: 'testSeries.create', label: 'Create' },
       { key: 'testSeries.update', label: 'Update' },
       { key: 'testSeries.delete', label: 'Delete' },
+      { key: 'testSeries.assignStudents', label: 'Assign tests to students' },
     ],
   },
   {
@@ -72,7 +73,7 @@ export const adminPermissionGroups = [
   },
   {
     key: 'attemptReviews',
-    label: 'Attempt reviews',
+    label: 'Attempt reviews & results',
     permissions: [
       { key: 'attemptReviews.view', label: 'View' },
       { key: 'attemptReviews.grade', label: 'Grade attempts' },
@@ -89,11 +90,18 @@ export const adminPermissionGroups = [
   },
   {
     key: 'users',
-    label: 'User management',
+    label: 'User management (Super Admin only)',
+    assignable: false,
     permissions: [
       { key: 'users.view', label: 'Access module' },
       { key: 'users.create', label: 'Create accounts' },
     ],
+  },
+  {
+    key: 'rolesPermissions',
+    label: 'Roles & Permissions (Super Admin only)',
+    assignable: false,
+    permissions: [],
   },
   {
     key: 'students',
@@ -118,9 +126,15 @@ export const adminPermissionGroups = [
 ]
 
 export const adminPermissionKeys = new Set(
-  adminPermissionGroups.flatMap((group) => group.permissions.map((permission) => permission.key)),
+  adminPermissionGroups
+    .filter((group) => group.assignable !== false)
+    .flatMap((group) => group.permissions.map((permission) => permission.key)),
 )
 
 export function getAllAdminPermissionKeys() {
   return [...adminPermissionKeys]
+}
+
+export function getAssignableAdminPermissions(permissions) {
+  return permissions.filter((permission) => adminPermissionKeys.has(permission))
 }

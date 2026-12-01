@@ -63,10 +63,7 @@ export async function listAttemptReviews(req, res) {
   if (search.length > 100) throw createHttpError(400, 'Search must be 100 characters or fewer.')
 
   const filter = {
-    $or: [
-      { status: 'awaiting_review' },
-      { status: 'submitted', resultsReleased: false },
-    ],
+    status: { $in: ['awaiting_review', 'submitted'] },
   }
   if (search) {
     const pattern = new RegExp(escapeRegex(search), 'i')
@@ -82,9 +79,9 @@ export async function listAttemptReviews(req, res) {
 
   const [attempts, total] = await Promise.all([
     TestAttempt.find(filter)
-      .select('student testSeries testSeriesTitle testSeriesCode status resultsReleased score totalMarks startedAt submittedAt questionSnapshots.reviewStatus')
+      .select('student testSeries testSeriesTitle testSeriesCode status resultsReleased score totalMarks passingMarks passed startedAt submittedAt questionSnapshots.reviewStatus')
       .populate('student', 'name email')
-      .sort({ submittedAt: 1, _id: 1 })
+      .sort({ submittedAt: -1, _id: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
       .lean(),
@@ -99,7 +96,10 @@ export async function listAttemptReviews(req, res) {
         testSeries: { title: attempt.testSeriesTitle, code: attempt.testSeriesCode },
         status: attempt.status,
         resultsReleased: attempt.resultsReleased,
-        score: attempt.resultsReleased ? attempt.score : null,
+        score: attempt.score,
+        maxScore: attempt.totalMarks,
+        passingMarks: attempt.passingMarks,
+        passed: attempt.passed,
         startedAt: attempt.startedAt,
         submittedAt: attempt.submittedAt,
         pendingReviewCount: getPendingReviewCount(attempt),

@@ -59,7 +59,7 @@ export async function createProvisionedAccount({ body, role, singular, adminRole
   }
 }
 
-export function createAdminAccountController({ role, singular }) {
+export function createAdminAccountController({ role, singular, resolveAdminRole }) {
   const capitalized = singular[0].toUpperCase() + singular.slice(1)
   const plural = `${singular}s`
 
@@ -101,10 +101,12 @@ export function createAdminAccountController({ role, singular }) {
   }
 
   async function create(req, res) {
+    const adminRole = resolveAdminRole ? await resolveAdminRole(req) : null
     const account = await createProvisionedAccount({
       body: req.body,
       role,
       singular,
+      adminRole,
       createdBy: req.userId,
     })
 

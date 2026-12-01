@@ -1,5 +1,8 @@
 import AdminRole from '../models/AdminRole.js'
-import { getAllAdminPermissionKeys } from '../utils/adminPermissions.js'
+import {
+  getAllAdminPermissionKeys,
+  getAssignableAdminPermissions,
+} from '../utils/adminPermissions.js'
 
 export async function resolveAdminAccess(user) {
   if (!user || !['admin', 'tutor'].includes(user.role)) {
@@ -24,6 +27,6 @@ export async function resolveAdminAccess(user) {
   return {
     isSuperAdmin: false,
     adminRole: { id: role._id.toString(), name: role.name, status: role.status },
-    permissions: role.permissions,
+    permissions: getAssignableAdminPermissions(role.permissions),
   }
 }

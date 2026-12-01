@@ -25,6 +25,7 @@ function AdminLayout() {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const [accessRefreshError, setAccessRefreshError] = useState("")
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
@@ -59,6 +60,37 @@ function AdminLayout() {
       active = false
     }
   }, [navigate])
+
+  useEffect(() => {
+    if (!user || user.isSuperAdmin) return undefined
+    let active = true
+    async function refreshAccess() {
+      if (document.visibilityState === "hidden") return
+      try {
+        const { data } = await getCurrentUser()
+        if (!active) return
+        if (!["admin", "tutor"].includes(data.user.role)) {
+          navigate("/dashboard", { replace: true })
+          return
+        }
+        setUser(data.user)
+        setAccessRefreshError("")
+      } catch (requestError) {
+        if (!active) return
+        if (requestError.response?.status === 401) {
+          navigate("/login", { replace: true })
+          return
+        }
+        setAccessRefreshError(requestError.response?.data?.message || "Workspace permissions could not be refreshed.")
+      }
+    }
+
+    window.addEventListener("focus", refreshAccess)
+    return () => {
+      active = false
+      window.removeEventListener("focus", refreshAccess)
+    }
+  }, [navigate, user])
 
   useEffect(() => {
     if (!user) return
@@ -126,6 +158,7 @@ function AdminLayout() {
           signingOut={signingOut}
         />
         <main className="admin-content">
+          {accessRefreshError && <p className="admin-notice admin-notice--error" role="alert">{accessRefreshError}</p>}
           <Outlet context={{ user, basePath: getWorkspaceBasePath(user) }} />
         </main>
       </div>

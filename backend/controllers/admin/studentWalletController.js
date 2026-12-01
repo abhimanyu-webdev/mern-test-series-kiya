@@ -7,6 +7,7 @@ import {
   assertValidObjectId,
   createHttpError,
   escapeRegex,
+  parsePositiveInteger,
 } from '../../utils/adminRequest.js'
 import { getStudentWalletSummary } from '../../services/studentAssignments.js'
 import { grantStudentTokens } from '../../services/studentWallet.js'
@@ -27,6 +28,36 @@ function getAvailableSeriesFilter() {
       { $or: [{ endDate: null }, { endDate: { $gte: now } }] },
     ],
   }
+}
+
+export async function listAssignableStudents(req, res) {
+  const search = req.query.search ?? ''
+  if (typeof search !== 'string' || search.length > 100) {
+    throw createHttpError(400, 'Student search must be 100 characters or fewer.')
+  }
+
+  const page = parsePositiveInteger(req.query.page, 1, 1_000_000)
+  const limit = parsePositiveInteger(req.query.limit, 100, 100)
+  const filter = { role: 'student' }
+  if (search.trim()) {
+    const pattern = new RegExp(escapeRegex(search.trim()), 'i')
+    filter.$or = [{ name: pattern }, { email: pattern }]
+  }
+
+  const [total, students] = await Promise.all([
+    User.countDocuments(filter),
+    User.find(filter)
+      .select('name email')
+      .sort({ name: 1, _id: 1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean(),
+  ])
+  return res.status(200).json({
+    success: true,
+    data: { students },
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+  })
 }
 
 export async function getStudentWalletForAdmin(req, res) {

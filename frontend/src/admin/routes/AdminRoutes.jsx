@@ -16,6 +16,7 @@ import AttemptReviewDetail from "../pages/attempt-reviews/AttemptReviewDetail"
 import SettingsSectionPage from "../pages/settings/SettingsSectionPage"
 import { settingsSections } from "../pages/settings/settingsMetadata"
 import RolePermissionPage from "../pages/roles/RolePermissionPage"
+import RoleEditorPage from "../pages/roles/RoleEditorPage"
 import CreateUserPage from "../pages/accounts/CreateUserPage"
 import UsersListPage from "../pages/accounts/UsersListPage"
 import TeacherCreatePage from "../pages/teachers/TeacherCreatePage"
@@ -52,6 +53,8 @@ function AdminRoutes() {
         <Route path="attempt-reviews" element={guard("attemptReviews.view", <AttemptReviewList />)} />
         <Route path="attempt-reviews/:id" element={guard("attemptReviews.view", <AttemptReviewDetail />)} />
         <Route path="roles-permissions" element={<AdminPermissionGate superAdmin><RolePermissionPage /></AdminPermissionGate>} />
+        <Route path="roles-permissions/new" element={<AdminPermissionGate superAdmin><RoleEditorPage /></AdminPermissionGate>} />
+        <Route path="roles-permissions/:id/edit" element={<AdminPermissionGate superAdmin><RoleEditorPage /></AdminPermissionGate>} />
         <Route path="students" element={guard("students.view", <StudentsListPage />)} />
         <Route path="students/new" element={guard("students.create", <StudentCreatePage />)} />
         <Route path="teachers" element={guard("teachers.view", <TeachersListPage />)} />

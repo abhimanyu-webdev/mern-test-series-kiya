@@ -15,10 +15,6 @@ import TopicForm from "./TopicForm"
 const pageSize = 10
 const difficultyNames = { easy: "Easy", medium: "Medium", hard: "Hard" }
 
-function formatDate(value) {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(value))
-}
-
 function TopicList() {
   const { can } = useAdminPermissions()
   const options = useAdminHierarchyOptions({})
@@ -119,14 +115,8 @@ function TopicList() {
     { key: "subject", label: "Subject", render: (item) => item.subject?.name || "Subject unavailable" },
     { key: "curriculum", label: "Curriculum", render: (item) => item.subject?.curriculum?.name || "—" },
     { key: "grade", label: "Grade", render: (item) => item.subject?.curriculum?.grade?.name || "—" },
-    {
-      key: "parentTopic",
-      label: "Parent topic",
-      render: (item) => item.parentTopic ? `${item.parentTopic.code} · ${item.parentTopic.name}` : "—",
-    },
     { key: "difficulty", label: "Difficulty", render: (item) => difficultyNames[item.difficulty] },
     { key: "status", label: "Status", render: (item) => <StatusBadge status={item.status} /> },
-    { key: "createdAt", label: "Created", render: (item) => formatDate(item.createdAt) },
     {
       key: "actions",
       label: "Actions",

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Link } from "react-router-dom"
+import { Link, useLocation } from "react-router-dom"
 import ConfirmDeleteModal from "../../components/ConfirmDeleteModal"
 import DataTable from "../../components/DataTable"
 import FilterBar from "../../components/FilterBar"
@@ -28,6 +28,7 @@ const difficultyNames = { easy: "Easy", medium: "Medium", hard: "Hard" }
 
 function QuestionList() {
   const { can } = useAdminPermissions()
+  const location = useLocation()
   const [questions, setQuestions] = useState([])
   const [pagination, setPagination] = useState({ page: 1, total: 0, totalPages: 0 })
   const [query, setQuery] = useState("")
@@ -158,7 +159,6 @@ function QuestionList() {
       label: "Question",
       render: (question) => (
         <div className="admin-question-row">
-          <span className="admin-code">…{question._id.slice(-8)}</span>
           <strong>{question.questionText || (question.questionImage ? "Image-based question" : "Question text unavailable")}</strong>
         </div>
       ),
@@ -166,7 +166,6 @@ function QuestionList() {
     { key: "questionType", label: "Type", render: (question) => questionTypeNames[question.questionType] },
     { key: "testSeries", label: "Test series", render: (question) => question.testSeries?.title || "Test series unavailable" },
     { key: "difficulty", label: "Difficulty", render: (question) => difficultyNames[question.difficulty] },
-    { key: "marks", label: "Marks", render: (question) => question.marks },
     { key: "status", label: "Status", render: (question) => <StatusBadge status={question.status} /> },
     {
       key: "actions",
@@ -190,7 +189,7 @@ function QuestionList() {
         description="Create, preview, filter, and maintain questions for your tests."
         action={can("questions.create") && <Link className="admin-button admin-button--primary" to="/admin/questions/new"><span aria-hidden="true">+</span> Add question</Link>}
       />
-      {notice && <p className="admin-notice admin-notice--success" role="status">{notice}</p>}
+      {(notice || location.state?.notice) && <p className="admin-notice admin-notice--success" role="status">{notice || location.state.notice}</p>}
       {error && <p className="admin-notice admin-notice--error" role="alert">{error}</p>}
 
       <section className="admin-panel admin-country-panel">

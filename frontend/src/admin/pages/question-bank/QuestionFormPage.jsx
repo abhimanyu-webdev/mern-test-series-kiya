@@ -3,8 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom"
 import FormInput from "../../components/FormInput"
 import FormSelect from "../../components/FormSelect"
 import PageHeader from "../../components/PageHeader"
-import useAdminHierarchyOptions from "../../hooks/useAdminHierarchyOptions"
-import { createQuestion, getQuestionById, updateQuestion } from "../../services/adminApi"
+import { createQuestion, getQuestionById, getTestSeries, updateQuestion } from "../../services/adminApi"
 
 const questionTypeNames = {
   single_choice: "Single choice MCQ",
@@ -53,8 +52,27 @@ function QuestionFormPage({ mode }) {
   const [saving, setSaving] = useState(false)
   const [showPreview, setShowPreview] = useState(false)
   const [error, setError] = useState("")
-  const options = useAdminHierarchyOptions(values)
+  const [testSeriesOptions, setTestSeriesOptions] = useState([])
+  const [testSeriesLoading, setTestSeriesLoading] = useState(true)
+  const [testSeriesError, setTestSeriesError] = useState("")
   const readOnly = mode === "view"
+
+  useEffect(() => {
+    let active = true
+    getTestSeries({ page: 1, limit: 100, sortBy: "title", sortOrder: "asc" })
+      .then(({ data }) => {
+        if (active) setTestSeriesOptions(data.data.testSeries || [])
+      })
+      .catch((requestError) => {
+        if (active) setTestSeriesError(requestError.response?.data?.message || "Test series could not be loaded.")
+      })
+      .finally(() => {
+        if (active) setTestSeriesLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -116,13 +134,6 @@ function QuestionFormPage({ mode }) {
 
   function handleChange(event) {
     const { name, value, type, checked } = event.target
-    const clears = {
-      country: { grade: "", curriculum: "", subject: "", topic: "", testSeries: "" },
-      grade: { curriculum: "", subject: "", topic: "", testSeries: "" },
-      curriculum: { subject: "", topic: "", testSeries: "" },
-      subject: { topic: "", testSeries: "" },
-      topic: { testSeries: "" },
-    }
     if (name === "questionType") {
       const options = value === "single_choice" || value === "multiple_choice" ? blankOptions() : []
       setValues((current) => ({
@@ -140,7 +151,6 @@ function QuestionFormPage({ mode }) {
     setValues((current) => ({
       ...current,
       [name]: type === "checkbox" ? checked : value,
-      ...clears[name],
     }))
   }
 
@@ -229,7 +239,9 @@ function QuestionFormPage({ mode }) {
     try {
       if (mode === "create") await createQuestion(payload)
       else await updateQuestion(id, payload)
-      navigate("/admin/questions")
+      navigate("/admin/questions", {
+        state: { notice: mode === "create" ? "Question created successfully." : "Question updated successfully." },
+      })
     } catch (requestError) {
       setError(requestError.response?.data?.message || "Question could not be saved.")
     } finally {
@@ -238,13 +250,6 @@ function QuestionFormPage({ mode }) {
   }
 
   const isChoice = values.questionType === "single_choice" || values.questionType === "multiple_choice"
-  const noGrades = Boolean(values.country) && !options.gradesLoading && !options.gradeError && !options.grades.length
-  const noCurriculums = Boolean(values.grade) && !options.curriculumsLoading
-    && !options.curriculumError && !options.curriculums.length
-  const noSubjects = Boolean(values.curriculum) && !options.subjectsLoading
-    && !options.subjectError && !options.subjects.length
-  const noTopics = Boolean(values.subject) && !options.topicsLoading && !options.topicError && !options.topics.length
-  const noSeries = Boolean(values.topic) && !options.testSeriesLoading && !options.testSeriesError && !options.testSeries.length
 
   if (recordLoading) return <p className="admin-notice" role="status">Loading question...</p>
 
@@ -260,32 +265,12 @@ function QuestionFormPage({ mode }) {
       <section className="admin-panel">
         <form className="admin-form" onSubmit={handleSubmit}>
           <div className="admin-panel-heading">
-            <div><h2>Test series hierarchy</h2><p>Select real parent records from the database.</p></div>
+            <div><h2>Test series</h2><p>Select the test series for this question.</p></div>
           </div>
           <div className="admin-form-grid admin-form-grid--padded">
-            <FormSelect id="question-country" name="country" label="Country" required disabled={readOnly || options.countriesLoading} value={values.country} onChange={handleChange}>
-              <option value="">Select a country</option>
-              {options.countries.map((item) => <option key={item._id} value={item._id}>{item.name} ({item.countryCode})</option>)}
-            </FormSelect>
-            <FormSelect id="question-grade" name="grade" label="Grade" required disabled={readOnly || !values.country || options.gradesLoading || Boolean(options.gradeError)} value={values.grade} onChange={handleChange}>
-              <option value="">{options.gradesLoading ? "Loading grades..." : "Select a grade"}</option>
-              {options.grades.map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}
-            </FormSelect>
-            <FormSelect id="question-curriculum" name="curriculum" label="Curriculum" required disabled={readOnly || !values.grade || options.curriculumsLoading || Boolean(options.curriculumError)} value={values.curriculum} onChange={handleChange}>
-              <option value="">{options.curriculumsLoading ? "Loading curriculums..." : "Select a curriculum"}</option>
-              {options.curriculums.map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}
-            </FormSelect>
-            <FormSelect id="question-subject" name="subject" label="Subject" required disabled={readOnly || !values.curriculum || options.subjectsLoading || Boolean(options.subjectError)} value={values.subject} onChange={handleChange}>
-              <option value="">{options.subjectsLoading ? "Loading subjects..." : "Select a subject"}</option>
-              {options.subjects.map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}
-            </FormSelect>
-            <FormSelect id="question-topic" name="topic" label="Test topic" required disabled={readOnly || !values.subject || options.topicsLoading || Boolean(options.topicError)} value={values.topic} onChange={handleChange}>
-              <option value="">{options.topicsLoading ? "Loading topics..." : "Select a topic"}</option>
-              {options.topics.map((item) => <option key={item._id} value={item._id}>{item.code} — {item.name}</option>)}
-            </FormSelect>
-            <FormSelect id="question-series" name="testSeries" label="Test series" required disabled={readOnly || !values.topic || options.testSeriesLoading || Boolean(options.testSeriesError)} value={values.testSeries} onChange={handleChange}>
-              <option value="">{options.testSeriesLoading ? "Loading test series..." : "Select a test series"}</option>
-              {options.testSeries.map((item) => <option key={item._id} value={item._id}>{item.code} — {item.title}</option>)}
+            <FormSelect id="question-series" name="testSeries" label="Test series" required disabled={readOnly || testSeriesLoading || Boolean(testSeriesError)} value={values.testSeries} onChange={handleChange}>
+              <option value="">{testSeriesLoading ? "Loading test series..." : "Select a test series"}</option>
+              {testSeriesOptions.map((item) => <option key={item._id} value={item._id}>{item.code} — {item.title}</option>)}
             </FormSelect>
           </div>
 
@@ -424,17 +409,10 @@ function QuestionFormPage({ mode }) {
             </div>
           </div>
 
-          {options.countryError && <p className="admin-notice admin-notice--error" role="alert">{options.countryError}</p>}
-          {options.gradeError && <p className="admin-notice admin-notice--error" role="alert">{options.gradeError}</p>}
-          {noGrades && <p className="admin-notice admin-notice--error" role="alert">Add a grade before creating a question. <Link to="/admin/grades">Manage grades</Link></p>}
-          {options.curriculumError && <p className="admin-notice admin-notice--error" role="alert">{options.curriculumError}</p>}
-          {noCurriculums && <p className="admin-notice admin-notice--error" role="alert">Add a curriculum before creating a question. <Link to="/admin/curriculums">Manage curriculums</Link></p>}
-          {options.subjectError && <p className="admin-notice admin-notice--error" role="alert">{options.subjectError}</p>}
-          {noSubjects && <p className="admin-notice admin-notice--error" role="alert">Add a subject before creating a question. <Link to="/admin/subjects">Manage subjects</Link></p>}
-          {options.topicError && <p className="admin-notice admin-notice--error" role="alert">{options.topicError}</p>}
-          {noTopics && <p className="admin-notice admin-notice--error" role="alert">Add a topic before creating a question. <Link to="/admin/topics">Manage topics</Link></p>}
-          {options.testSeriesError && <p className="admin-notice admin-notice--error" role="alert">{options.testSeriesError}</p>}
-          {noSeries && <p className="admin-notice admin-notice--error" role="alert">Create a test series before adding its questions. <Link to="/admin/test-series">Manage test series</Link></p>}
+          {testSeriesError && <p className="admin-notice admin-notice--error" role="alert">{testSeriesError}</p>}
+          {!testSeriesLoading && !testSeriesError && testSeriesOptions.length === 0 && (
+            <p className="admin-notice admin-notice--error" role="alert">Create a test series before adding questions. <Link to="/admin/test-series">Manage test series</Link></p>
+          )}
 
           <div className="admin-question-preview-actions">
             <button className="admin-button admin-button--subtle" type="button" onClick={() => setShowPreview((current) => !current)}>
@@ -469,16 +447,8 @@ function QuestionFormPage({ mode }) {
                 disabled={
                   saving
                   || !values.testSeries
-                  || options.gradesLoading
-                  || options.curriculumsLoading
-                  || options.subjectsLoading
-                  || options.topicsLoading
-                  || options.testSeriesLoading
-                  || Boolean(options.gradeError)
-                  || Boolean(options.curriculumError)
-                  || Boolean(options.subjectError)
-                  || Boolean(options.topicError)
-                  || Boolean(options.testSeriesError)
+                  || testSeriesLoading
+                  || Boolean(testSeriesError)
                 }
               >
                 {saving ? "Saving..." : mode === "create" ? "Add question" : "Save changes"}

@@ -5,6 +5,7 @@ import {
   createHttpError,
 } from '../../utils/adminRequest.js'
 import {
+  getAssignableAdminPermissions,
   adminPermissionGroups,
   adminPermissionKeys,
 } from '../../utils/adminPermissions.js'
@@ -58,6 +59,19 @@ function getRoleInput(body, { partial = false } = {}) {
     input.status = body.status
   }
 
+  if (Object.hasOwn(body, 'defaultForTeachers')) {
+    if (typeof body.defaultForTeachers !== 'boolean') {
+      throw createHttpError(400, 'Default teacher role must be enabled or disabled.')
+    }
+    input.defaultForTeachers = body.defaultForTeachers
+  } else if (!partial) {
+    input.defaultForTeachers = false
+  }
+
+  if (input.defaultForTeachers && (input.status || 'active') !== 'active') {
+    throw createHttpError(400, 'The default teacher role must be active.')
+  }
+
   if (partial && Object.keys(input).length === 0) {
     throw createHttpError(400, 'Provide at least one role field to update.')
   }
@@ -72,7 +86,7 @@ function handleDuplicateRole(error) {
 export async function listAdminRoles(_req, res) {
   const [roles, assignmentCounts] = await Promise.all([
     AdminRole.find()
-      .select('name description permissions status createdAt updatedAt')
+      .select('name description permissions status defaultForTeachers createdAt updatedAt')
       .sort({ name: 1 })
       .lean(),
     User.aggregate([
@@ -86,6 +100,7 @@ export async function listAdminRoles(_req, res) {
     data: {
       roles: roles.map((role) => ({
         ...role,
+        permissions: getAssignableAdminPermissions(role.permissions),
         assignedAccountCount: counts.get(role._id.toString()) || 0,
       })),
       permissionGroups: adminPermissionGroups,
@@ -106,6 +121,16 @@ export async function createAdminRole(req, res) {
   const input = getRoleInput(req.body)
   try {
     const role = await AdminRole.create(input)
+    if (role.defaultForTeachers) {
+      await AdminRole.updateMany(
+        { _id: { $ne: role._id }, defaultForTeachers: true },
+        { $set: { defaultForTeachers: false } },
+      )
+      await User.updateMany(
+        { role: 'tutor', adminRole: null },
+        { $set: { adminRole: role._id } },
+      )
+    }
     return res.status(201).json({
       success: true,
       message: 'Role created successfully.',
@@ -122,6 +147,11 @@ export async function updateAdminRole(req, res) {
   const input = getRoleInput(req.body, { partial: true })
   const currentRole = await AdminRole.findById(req.params.id)
   if (!currentRole) throw createHttpError(404, 'Role not found.')
+  const nextStatus = input.status || currentRole.status
+  const nextDefaultForTeachers = input.defaultForTeachers ?? currentRole.defaultForTeachers
+  if (nextDefaultForTeachers && nextStatus !== 'active') {
+    throw createHttpError(400, 'The default teacher role must be active.')
+  }
 
   if (input.status === 'inactive' && currentRole.status !== 'inactive') {
     const assignedCount = await User.countDocuments({
@@ -138,8 +168,18 @@ export async function updateAdminRole(req, res) {
       new: true,
       runValidators: true,
     })
-      .select('name description permissions status createdAt updatedAt')
+      .select('name description permissions status defaultForTeachers createdAt updatedAt')
       .lean()
+    if (role.defaultForTeachers) {
+      await AdminRole.updateMany(
+        { _id: { $ne: role._id }, defaultForTeachers: true },
+        { $set: { defaultForTeachers: false } },
+      )
+      await User.updateMany(
+        { role: 'tutor', adminRole: null },
+        { $set: { adminRole: role._id } },
+      )
+    }
     return res.status(200).json({
       success: true,
       message: 'Role updated successfully.',

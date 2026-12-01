@@ -39,7 +39,7 @@ function AttemptReviewList() {
         setError("")
       })
       .catch((requestError) => {
-        if (active) setError(requestError.response?.data?.message || "Attempt reviews could not be loaded.")
+        if (active) setError(requestError.response?.data?.message || "Student test attempts could not be loaded.")
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -57,16 +57,16 @@ function AttemptReviewList() {
   return (
     <>
       <PageHeader
-        title="Attempt reviews"
-        description="Review written responses and release results that are being held."
+        title="Attempt reviews & results"
+        description="View every submitted student test, its score, review progress, and result status."
         current="Attempt Reviews"
       />
       {error && <p className="admin-notice admin-notice--error" role="alert">{error}</p>}
       <section className="admin-panel admin-review-panel">
         <div className="admin-review-toolbar">
           <div>
-            <h2>Review queue</h2>
-            <p>Submitted attempts requiring grading or result release.</p>
+            <h2>Submitted attempts</h2>
+            <p>Search student attempts and review their scores, outcomes, and result release status.</p>
           </div>
           <label className="admin-review-search">
             <span className="admin-sr-only">Search by test or student</span>
@@ -80,7 +80,7 @@ function AttemptReviewList() {
             <div className="admin-table-scroll">
               <table className="admin-table admin-review-table">
                 <thead>
-                  <tr><th>Student</th><th>Test series</th><th>Submitted</th><th>Written answers</th><th>Result</th><th /></tr>
+                  <tr><th>Student</th><th>Test series</th><th>Submitted</th><th>Score</th><th>Outcome</th><th>Results</th><th /></tr>
                 </thead>
                 <tbody>
                   {attempts.map((attempt) => (
@@ -88,9 +88,25 @@ function AttemptReviewList() {
                       <td><span className="admin-review-student"><strong>{attempt.student?.name || "Student"}</strong><small>{attempt.student?.email || "—"}</small></span></td>
                       <td><span className="admin-review-test"><strong>{attempt.testSeries.title}</strong><small>{attempt.testSeries.code}</small></span></td>
                       <td>{formatDate(attempt.submittedAt)}</td>
-                      <td><span className={`admin-review-count${attempt.pendingReviewCount ? "" : " admin-review-count--ready"}`}>{attempt.pendingReviewCount} pending</span></td>
-                      <td>{attempt.resultsReleased ? "Released" : "Held"}</td>
-                      <td><Link className="admin-button admin-button--subtle" to={`/admin/attempt-reviews/${attempt.id}`}>Review</Link></td>
+                      <td>
+                        <span className="admin-review-test">
+                          <strong>{attempt.score ?? "—"} / {attempt.maxScore}</strong>
+                          {attempt.pendingReviewCount > 0 && <small>Provisional · {attempt.pendingReviewCount} answer{attempt.pendingReviewCount === 1 ? "" : "s"} pending</small>}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`admin-review-count${attempt.pendingReviewCount === 0 ? " admin-review-count--ready" : ""}`}>
+                          {attempt.pendingReviewCount > 0
+                            ? "Awaiting review"
+                            : attempt.passed === null ? "—" : attempt.passed ? "Passed" : "Not passed"}
+                        </span>
+                      </td>
+                      <td><span className={`admin-review-count${attempt.resultsReleased ? " admin-review-count--ready" : ""}`}>{attempt.resultsReleased ? "Released" : "Held"}</span></td>
+                      <td>
+                        <Link className="admin-button admin-button--subtle" to={`/admin/attempt-reviews/${attempt.id}`}>
+                          {attempt.pendingReviewCount > 0 || !attempt.resultsReleased ? "Review" : "View result"}
+                        </Link>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -107,8 +123,8 @@ function AttemptReviewList() {
         ) : (
           <div className="admin-empty-state">
             <span className="admin-empty-icon">✓</span>
-            <h2>{search ? "No matching attempts" : "Review queue is clear"}</h2>
-            <p>{search ? "Try a different test title, code, or student name." : "Attempts needing written grading or result release will appear here."}</p>
+            <h2>{search ? "No matching attempts" : "No submitted attempts yet"}</h2>
+            <p>{search ? "Try a different test title, code, or student name." : "Submitted student tests and their results will appear here."}</p>
           </div>
         )}
       </section>

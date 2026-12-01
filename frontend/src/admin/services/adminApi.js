@@ -272,6 +272,10 @@ export function getAssignableTestSeries(params) {
   return adminApi.get("/students/assignable-test-series", { params })
 }
 
+export function getAssignableStudents(params) {
+  return adminApi.get("/students/assignable-students", { params })
+}
+
 export function assignAdminStudentTest(id, testSeriesId) {
   return adminApi.post(`/students/${id}/test-assignments`, { testSeriesId })
 }

@@ -36,7 +36,6 @@ function CreateUserPage() {
   const navigate = useNavigate()
   const [values, setValues] = useState(emptyValues)
   const [adminRoles, setAdminRoles] = useState([])
-  const [permissionGroups, setPermissionGroups] = useState([])
   const [loadingOptions, setLoadingOptions] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
@@ -49,7 +48,6 @@ function CreateUserPage() {
       .then(({ data }) => {
         if (!active) return
         setAdminRoles(data.data.adminRoles)
-        setPermissionGroups(data.data.permissionGroups)
         setValues((current) => ({ ...current, role: data.data.adminRoles[0]?._id || "" }))
       })
       .catch((requestError) => {
@@ -73,14 +71,6 @@ function CreateUserPage() {
   }
 
   const selectedAdminRole = adminRoles.find((role) => values.role === role._id)
-  const selectedPermissionGroups = selectedAdminRole
-    ? permissionGroups
-      .map((group) => ({
-        ...group,
-        permissions: group.permissions.filter(({ key }) => selectedAdminRole.permissions.includes(key)),
-      }))
-      .filter((group) => group.permissions.length > 0)
-    : []
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -173,35 +163,6 @@ function CreateUserPage() {
             >
               {adminRoles.map((role) => <option key={role._id} value={role._id}>{role.name}</option>)}
             </FormSelect>
-            {selectedAdminRole && (
-              <section className="admin-user-role-permission-preview" aria-label={`${selectedAdminRole.name} role permissions`}>
-                <div className="admin-user-role-permission-heading">
-                  <div>
-                    <span className="admin-eyebrow">ASSIGNED ACCESS</span>
-                    <h3>{selectedAdminRole.name} permissions</h3>
-                  </div>
-                  <span>{selectedAdminRole.permissions.length} enabled</span>
-                </div>
-                {selectedPermissionGroups.length > 0 ? (
-                  <div className="admin-role-permission-grid">
-                    {selectedPermissionGroups.map((group) => (
-                      <fieldset className="admin-role-permission-group" key={group.key}>
-                        <legend>{group.label}</legend>
-                        <div>
-                          {group.permissions.map((permission) => (
-                            <span className="admin-user-role-permission-chip" key={permission.key}>
-                              {permission.label}
-                            </span>
-                          ))}
-                        </div>
-                      </fieldset>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="admin-role-empty">This role currently has no permissions.</p>
-                )}
-              </section>
-            )}
             {adminRoles.length === 0 && !loadingOptions && (
               <div className="admin-form-field admin-form-field--full">
                 <p className="admin-role-empty">

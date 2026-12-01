@@ -451,7 +451,7 @@
 .admin-content {
   width: min(1420px, 100%);
   margin: 0 auto;
-  padding: 29px 32px 44px;
+  padding: 29px 20px 44px;
 }
 
 .admin-page-heading {
@@ -826,6 +826,52 @@
   max-width: none;
 }
 
+.admin-test-series-filter .admin-filter-bar {
+  width: 100%;
+  justify-content: flex-end;
+  border-bottom: 0;
+}
+
+.admin-test-series-filter .admin-filter-controls {
+  display: flex;
+  width: min(320px, 100%);
+  flex: 0 1 320px;
+  align-items: stretch;
+}
+
+.admin-test-series-panel .admin-table {
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.admin-test-series-panel .admin-table th,
+.admin-test-series-panel .admin-table td {
+  padding-right: 8px;
+  padding-left: 8px;
+}
+
+.admin-test-series-panel .admin-table th:nth-child(1),
+.admin-test-series-panel .admin-table td:nth-child(1) { width: 19%; }
+.admin-test-series-panel .admin-table th:nth-child(2),
+.admin-test-series-panel .admin-table td:nth-child(2) { width: 11%; }
+.admin-test-series-panel .admin-table th:nth-child(3),
+.admin-test-series-panel .admin-table td:nth-child(3) { width: 12%; }
+.admin-test-series-panel .admin-table th:nth-child(4),
+.admin-test-series-panel .admin-table td:nth-child(4) { width: 9%; }
+.admin-test-series-panel .admin-table th:nth-child(5),
+.admin-test-series-panel .admin-table td:nth-child(5) { width: 12%; }
+.admin-test-series-panel .admin-table th:nth-child(6),
+.admin-test-series-panel .admin-table td:nth-child(6) { width: 12%; }
+.admin-test-series-panel .admin-table th:nth-child(7),
+.admin-test-series-panel .admin-table td:nth-child(7) { width: 8%; }
+.admin-test-series-panel .admin-table th:nth-child(8),
+.admin-test-series-panel .admin-table td:nth-child(8) { width: 17%; }
+
+.admin-test-series-panel .admin-row-actions {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
 @media (max-width: 1050px) and (min-width: 561px) {
   .admin-test-series-filter .admin-filter-controls {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1164,7 +1210,7 @@
 }
 
 .admin-table th {
-  padding: 11px 15px;
+  padding: 11px 10px;
   border-bottom: 1px solid #edf0f5;
   color: #7d899d;
   background: #fbfcfe;
@@ -1177,7 +1223,7 @@
 }
 
 .admin-table td {
-  padding: 10px 15px;
+  padding: 10px;
   border-bottom: 1px solid #f0f2f6;
   color: #56637a;
   font-size: 0.74rem;
@@ -2109,7 +2155,7 @@
   }
 
   .admin-content {
-    padding: 24px 20px 36px;
+    padding: 24px 14px 36px;
   }
 
   .admin-dashboard-grid {
@@ -2119,7 +2165,7 @@
 
 @media (max-width: 560px) {
   .admin-content {
-    padding: 20px 14px 30px;
+    padding: 20px 10px 30px;
   }
 
   .admin-topbar {
@@ -2226,12 +2272,46 @@
   font-size: 0.67rem;
 }
 
+.admin-role-default-badge {
+  display: inline-flex;
+  width: fit-content;
+  margin-top: 5px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  color: #28614e;
+  background: #eaf6f0;
+  font-size: 0.61rem;
+  font-weight: 700;
+}
+
+.admin-role-default-field .admin-checkbox-field {
+  width: fit-content;
+}
+
 .admin-role-form {
   padding: 22px 24px 24px;
 }
 
 .admin-role-form .admin-form-grid {
   gap: 18px 20px;
+}
+
+.admin-role-editor-page {
+  max-width: 1180px;
+}
+
+.admin-role-permission-group--locked {
+  display: grid;
+  min-height: 88px;
+  align-content: center;
+  background: #f7f9fc;
+}
+
+.admin-role-permission-group--locked p {
+  margin: 4px 0 0;
+  color: #78859a;
+  font-size: 0.67rem;
+  line-height: 1.5;
 }
 
 .admin-dashboard {
@@ -2690,11 +2770,15 @@
 
 .admin-role-form-actions {
   display: flex;
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
   justify-content: flex-end;
   gap: 9px;
-  margin-top: 24px;
-  padding-top: 18px;
+  margin-top: 14px;
+  padding: 14px 0;
   border-top: 1px solid #edf0f5;
+  background: #fff;
 }
 
 .admin-role-assignments {

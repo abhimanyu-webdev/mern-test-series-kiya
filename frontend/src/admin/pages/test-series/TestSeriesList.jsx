@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Link, useOutletContext } from "react-router-dom"
+import { Link, useLocation, useOutletContext } from "react-router-dom"
 import ConfirmDeleteModal from "../../components/ConfirmDeleteModal"
 import DataTable from "../../components/DataTable"
 import FilterBar from "../../components/FilterBar"
@@ -7,7 +7,6 @@ import PageHeader from "../../components/PageHeader"
 import Pagination from "../../components/Pagination"
 import SearchBar from "../../components/SearchBar"
 import StatusBadge from "../../components/StatusBadge"
-import useAdminHierarchyOptions from "../../hooks/useAdminHierarchyOptions"
 import useAdminPermissions from "../../hooks/useAdminPermissions"
 import AssignTestToStudentModal from "./AssignTestToStudentModal"
 import { deleteTestSeries, getTestSeries } from "../../services/adminApi"
@@ -25,14 +24,6 @@ const libraryCardPalettes = [
   { start: "#ad5c83", end: "#d07fa1" },
   { start: "#68846a", end: "#8da58b" },
 ]
-const hierarchyFields = [
-  { key: "country", label: "Country", options: "countries", reset: ["grade", "curriculum", "subject", "topic"] },
-  { key: "grade", label: "Grade", options: "grades", parent: "country", reset: ["curriculum", "subject", "topic"] },
-  { key: "curriculum", label: "Curriculum", options: "curriculums", parent: "grade", reset: ["subject", "topic"] },
-  { key: "subject", label: "Subject", options: "subjects", parent: "curriculum", reset: ["topic"] },
-  { key: "topic", label: "Test topic", options: "topics", parent: "subject", reset: [] },
-]
-
 function getAssignmentUnavailableReason(item) {
   if (item.status !== "published") return "Publish this test series before assigning it."
   if (item.activeQuestionCount < item.totalQuestions) return "Add enough active questions before assigning this test."
@@ -45,14 +36,12 @@ function getAssignmentUnavailableReason(item) {
 function TestSeriesList({ libraryView = false }) {
   const { can } = useAdminPermissions()
   const { basePath = "/admin" } = useOutletContext() || {}
+  const location = useLocation()
   const seriesPath = `${basePath}/test-series`
   const [records, setRecords] = useState([])
   const [pagination, setPagination] = useState({ page: 1, total: 0, totalPages: 0 })
   const [query, setQuery] = useState("")
   const [search, setSearch] = useState("")
-  const [hierarchy, setHierarchy] = useState({ country: "", grade: "", curriculum: "", subject: "", topic: "" })
-  const [difficultyLevel, setDifficultyLevel] = useState("")
-  const [setNumber, setSetNumber] = useState("")
   const [page, setPage] = useState(1)
   const [refreshKey, setRefreshKey] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -61,7 +50,6 @@ function TestSeriesList({ libraryView = false }) {
   const [recordToDelete, setRecordToDelete] = useState(null)
   const [seriesToAssign, setSeriesToAssign] = useState(null)
   const [deleting, setDeleting] = useState(false)
-  const options = useAdminHierarchyOptions(hierarchy)
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -73,14 +61,10 @@ function TestSeriesList({ libraryView = false }) {
 
   useEffect(() => {
     let active = true
-    const hierarchyFilters = Object.fromEntries(Object.entries(hierarchy).filter(([, value]) => value))
     getTestSeries({
       page,
       limit: pageSize,
       search,
-      ...hierarchyFilters,
-      ...(difficultyLevel ? { difficultyLevel } : {}),
-      ...(setNumber ? { setNumber } : {}),
       sortBy: "createdAt",
       sortOrder: "desc",
     })
@@ -98,23 +82,11 @@ function TestSeriesList({ libraryView = false }) {
     return () => {
       active = false
     }
-  }, [hierarchy, difficultyLevel, setNumber, page, search, refreshKey])
+  }, [page, search, refreshKey])
 
   function beginLoading() {
     setError("")
     setLoading(true)
-  }
-
-  function updateHierarchy(key, value) {
-    const field = hierarchyFields.find((item) => item.key === key)
-    setError("")
-    setLoading(true)
-    setPage(1)
-    setHierarchy((current) => ({
-      ...current,
-      [key]: value,
-      ...Object.fromEntries((field?.reset || []).map((dependent) => [dependent, ""])),
-    }))
   }
 
   async function confirmDelete() {
@@ -146,7 +118,7 @@ function TestSeriesList({ libraryView = false }) {
       <div className={`admin-row-actions${libraryView ? " admin-library-actions" : ""}`}>
         <Link to={`${seriesPath}/${item._id}/view`}>View</Link>
         {can("testSeries.update") && <Link to={`${seriesPath}/${item._id}/edit`}>Edit</Link>}
-        {can("students.view") && can("students.update") && (
+        {can("testSeries.assignStudents") && (
           <button
             type="button"
             className="admin-row-action--token"
@@ -182,19 +154,10 @@ function TestSeriesList({ libraryView = false }) {
     { key: "grade", label: "Grade", render: (item) => item.topic?.subject?.curriculum?.grade?.name || "—" },
     { key: "curriculum", label: "Curriculum", render: (item) => item.topic?.subject?.curriculum?.name || "—" },
     { key: "subject", label: "Subject", render: (item) => item.topic?.subject?.name || "—" },
-    { key: "difficultyLevel", label: "Level / set", render: (item) => item.difficultyLevel ? `${item.difficultyLevel} · Set ${item.setNumber}` : "Legacy" },
-    { key: "testType", label: "Type", render: (item) => testTypeNames[item.testType] },
-    {
-      key: "questionCount",
-      label: "Questions",
-      render: (item) => item.difficultyLevel
-        ? `${item.difficultyLevel}: ${item.questionCount}/${item.totalQuestions} questions (${item.activeQuestionCount} active)`
-        : `${item.questionCount} questions (${item.activeQuestionCount}/${item.totalQuestions} active)`,
-    },
     { key: "status", label: "Status", render: (item) => <StatusBadge status={item.status} /> },
     { key: "actions", label: "Actions", render: renderSeriesActions },
   ]
-  const hasActiveFilters = Boolean(search || difficultyLevel || setNumber || Object.values(hierarchy).some(Boolean))
+  const hasActiveFilters = Boolean(search)
   const pageTitle = libraryView ? "Test Library" : "Test Series"
 
   return (
@@ -205,13 +168,8 @@ function TestSeriesList({ libraryView = false }) {
         description={libraryView ? "Browse, preview, and manage the assessments available in your learning library." : "Configure practice tests, mock exams, and assessments."}
         action={can("testSeries.create") && <Link className="admin-button admin-button--primary" to={`${seriesPath}/new`}><span aria-hidden="true">+</span> Add test series</Link>}
       />
-      {notice && <p className="admin-notice admin-notice--success" role="status">{notice}</p>}
+      {(notice || location.state?.notice) && <p className="admin-notice admin-notice--success" role="status">{notice || location.state.notice}</p>}
       {error && <p className="admin-notice admin-notice--error" role="alert">{error}</p>}
-      {(options.countryError || options.gradeError || options.curriculumError || options.subjectError || options.topicError) && (
-        <p className="admin-notice admin-notice--error" role="alert">
-          {options.countryError || options.gradeError || options.curriculumError || options.subjectError || options.topicError}
-        </p>
-      )}
 
       {libraryView && (
         <section className="admin-test-library-hero">
@@ -226,55 +184,13 @@ function TestSeriesList({ libraryView = false }) {
 
       <section className={`admin-panel admin-country-panel admin-test-series-panel${libraryView ? " admin-test-library-panel" : ""}`}>
         <div className="admin-test-series-filter">
-          <FilterBar label={libraryView ? "Filter test library" : "Search and filter test series"}>
-            {!libraryView && <SearchBar value={query} onChange={(value) => { setError(""); setLoading(value.trim() !== search); setQuery(value) }} placeholder="Search title or code" label="Search test series" />}
-            {hierarchyFields.map((field) => {
-              const fieldOptions = options[field.options]
-              const optionLoading = field.key === "country"
-                ? options.countriesLoading
-                : field.key === "grade"
-                  ? options.gradesLoading
-                  : field.key === "curriculum"
-                    ? options.curriculumsLoading
-                    : field.key === "subject"
-                      ? options.subjectsLoading
-                      : options.topicsLoading
-              return (
-                <label className="admin-filter-field" key={field.key}>
-                  <span>{field.label}</span>
-                  <select
-                    value={hierarchy[field.key]}
-                    onChange={(event) => updateHierarchy(field.key, event.target.value)}
-                    disabled={(field.parent && !hierarchy[field.parent]) || optionLoading}
-                  >
-                    <option value="">{field.key === "country" ? "All countries" : `All ${field.label.toLowerCase()}s`}</option>
-                    {(fieldOptions || []).map((item) => (
-                      <option key={item._id} value={item._id}>{field.key === "topic" ? `${item.code} — ${item.name}` : item.name}</option>
-                    ))}
-                  </select>
-                </label>
-              )
-            })}
-            <label className="admin-filter-field">
-              <span>Difficulty level</span>
-              <select value={difficultyLevel} onChange={(event) => { setDifficultyLevel(event.target.value); setPage(1); setLoading(true) }}>
-                <option value="">All levels</option>
-                <option value="Beginner">Beginner</option>
-                <option value="Intermediate">Intermediate</option>
-                <option value="Advance">Advance</option>
-              </select>
-            </label>
-            <label className="admin-filter-field">
-              <span>Set number</span>
-              <input
-                type="number"
-                min="1"
-                step="1"
-                value={setNumber}
-                onChange={(event) => { setSetNumber(event.target.value); setPage(1); setLoading(true) }}
-                aria-label="Filter by set number"
-              />
-            </label>
+          <FilterBar label="Search test series">
+            <SearchBar
+              value={query}
+              onChange={(value) => { setError(""); setLoading(value.trim() !== search); setQuery(value) }}
+              placeholder="Search title or code"
+              label="Search test series"
+            />
           </FilterBar>
         </div>
         {libraryView && records.length > 0 ? (
@@ -336,7 +252,7 @@ function TestSeriesList({ libraryView = false }) {
             rowKey={(item) => item._id}
             loading={loading}
             emptyTitle={hasActiveFilters ? "No matching test series" : "No test series yet"}
-            emptyDescription={hasActiveFilters ? (libraryView ? "Adjust the academic filters and try again." : "Adjust the search or hierarchy filters and try again.") : "Create a draft test series under a test topic, then add questions."}
+            emptyDescription={hasActiveFilters ? "Try a different title or test series code." : "Create a draft test series under a test topic, then add questions."}
             emptyAction={!hasActiveFilters && can("testSeries.create") && (
               <Link className="admin-button admin-button--primary" to={`${seriesPath}/new`}>Create your first test series</Link>
             )}

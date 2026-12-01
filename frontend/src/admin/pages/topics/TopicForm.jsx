@@ -17,9 +17,7 @@ function TopicForm({ topic, countries, mode, onClose, onSave }) {
     grade: getId(initialGrade),
     curriculum: getId(initialCurriculum),
     subject: getId(initialSubject),
-    parentTopic: getId(topic?.parentTopic),
     name: topic?.name || "",
-    code: topic?.code || "",
     sortOrder: topic?.sortOrder ?? 0,
     difficulty: topic?.difficulty || "medium",
     status: topic?.status || "active",
@@ -29,15 +27,13 @@ function TopicForm({ topic, countries, mode, onClose, onSave }) {
   const [saving, setSaving] = useState(false)
   const readOnly = mode === "view"
   const title = mode === "create" ? "Add test topic" : mode === "view" ? "Test topic details" : "Edit test topic"
-  const parentOptions = options.topics.filter((item) => item._id !== topic?._id)
 
   function handleChange(event) {
     const { name, value } = event.target
     const clears = {
-      country: { grade: "", curriculum: "", subject: "", parentTopic: "" },
-      grade: { curriculum: "", subject: "", parentTopic: "" },
-      curriculum: { subject: "", parentTopic: "" },
-      subject: { parentTopic: "" },
+      country: { grade: "", curriculum: "", subject: "" },
+      grade: { curriculum: "", subject: "" },
+      curriculum: { subject: "" },
     }
     setValues((current) => ({ ...current, [name]: value, ...clears[name] }))
   }
@@ -49,9 +45,7 @@ function TopicForm({ topic, countries, mode, onClose, onSave }) {
     try {
       await onSave({
         subject: values.subject,
-        parentTopic: values.parentTopic || null,
         name: values.name,
-        code: values.code,
         sortOrder: Number(values.sortOrder),
         difficulty: values.difficulty,
         status: values.status,
@@ -104,12 +98,7 @@ function TopicForm({ topic, countries, mode, onClose, onSave }) {
               <option value="">{options.subjectsLoading ? "Loading subjects..." : "Select a subject"}</option>
               {options.subjects.map((subject) => <option key={subject._id} value={subject._id}>{subject.name}</option>)}
             </FormSelect>
-            <FormSelect id="topic-parent" name="parentTopic" label="Parent topic (optional)" disabled={readOnly || !values.subject || options.topicsLoading || Boolean(options.topicError)} value={values.parentTopic} onChange={handleChange}>
-              <option value="">Top-level topic</option>
-              {parentOptions.map((item) => <option key={item._id} value={item._id}>{item.code} — {item.name}</option>)}
-            </FormSelect>
             <FormInput id="topic-name" name="name" label="Topic name" placeholder="e.g. Fractions" maxLength={120} required disabled={readOnly} value={values.name} onChange={handleChange} />
-            <FormInput id="topic-code" name="code" label="Topic code" placeholder="e.g. MATH-FRAC" maxLength={32} pattern="[A-Za-z0-9](?:[A-Za-z0-9_]|-)*" required disabled={readOnly} value={values.code} onChange={handleChange} />
             <FormInput id="topic-sort-order" name="sortOrder" label="Display order" type="number" min="0" step="1" disabled={readOnly} value={values.sortOrder} onChange={handleChange} />
             <FormSelect id="topic-difficulty" name="difficulty" label="Difficulty" disabled={readOnly} value={values.difficulty} onChange={handleChange}>
               <option value="easy">Easy</option>
@@ -129,7 +118,6 @@ function TopicForm({ topic, countries, mode, onClose, onSave }) {
           {noCurriculums && <p className="admin-notice admin-notice--error" role="alert">Add a curriculum before creating a topic. <Link to="/admin/curriculums" onClick={onClose}>Manage curriculums</Link></p>}
           {options.subjectError && <p className="admin-notice admin-notice--error" role="alert">{options.subjectError}</p>}
           {noSubjects && <p className="admin-notice admin-notice--error" role="alert">Add a subject before creating a topic. <Link to="/admin/subjects" onClick={onClose}>Manage subjects</Link></p>}
-          {options.topicError && <p className="admin-notice admin-notice--error" role="alert">{options.topicError}</p>}
           {error && <p className="admin-notice admin-notice--error" role="alert">{error}</p>}
 
           <footer className="admin-modal-actions">

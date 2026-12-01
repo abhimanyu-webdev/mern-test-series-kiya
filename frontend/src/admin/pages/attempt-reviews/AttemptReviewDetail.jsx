@@ -98,7 +98,7 @@ function AttemptReviewDetail() {
 
   if (loading) return <div className="admin-loading"><span className="admin-spinner" /> Loading attempt...</div>
   if (!attempt) {
-    return <><PageHeader title="Attempt review" description="Review a student's submitted attempt." current="Attempt Review" /><p className="admin-notice admin-notice--error" role="alert">{error || "Attempt not found."}</p><Link className="admin-button admin-button--subtle" to="/admin/attempt-reviews">Back to queue</Link></>
+    return <><PageHeader title="Attempt review" description="Review a student's submitted attempt." current="Attempt Review" /><p className="admin-notice admin-notice--error" role="alert">{error || "Attempt not found."}</p><Link className="admin-button admin-button--subtle" to="/admin/attempt-reviews">Back to attempts</Link></>
   }
 
   const pendingQuestions = attempt.questions.filter((question) => question.reviewStatus === "pending")
@@ -109,7 +109,7 @@ function AttemptReviewDetail() {
         title="Attempt review"
         description={`${attempt.testSeries.title} · ${attempt.testSeries.code}`}
         current="Attempt Review"
-        action={<Link className="admin-button admin-button--subtle" to="/admin/attempt-reviews">Back to queue</Link>}
+        action={<Link className="admin-button admin-button--subtle" to="/admin/attempt-reviews">Back to attempts</Link>}
       />
       {error && <p className="admin-notice admin-notice--error" role="alert">{error}</p>}
       {notice && <p className="admin-notice admin-notice--success" role="status">{notice}</p>}
@@ -117,7 +117,11 @@ function AttemptReviewDetail() {
       <section className="admin-panel admin-review-summary">
         <div><span>Student</span><strong>{attempt.student?.name || "Student"}</strong><small>{attempt.student?.email || "—"}</small></div>
         <div><span>Submitted</span><strong>{formatDate(attempt.submittedAt)}</strong></div>
-        <div><span>Current score</span><strong>{attempt.resultsReleased ? `${attempt.score} / ${attempt.maxScore}` : "Held from student"}</strong></div>
+        <div>
+          <span>Current score</span>
+          <strong>{attempt.score} / {attempt.maxScore}</strong>
+          <small>{attempt.resultsReleased ? "Released to student" : "Held from student"}</small>
+        </div>
         <div><span>Review status</span><strong>{attempt.pendingReviewCount ? `${attempt.pendingReviewCount} pending` : "Ready"}</strong></div>
       </section>
 

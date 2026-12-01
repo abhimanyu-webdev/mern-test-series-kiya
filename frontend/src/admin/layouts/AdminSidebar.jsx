@@ -6,7 +6,26 @@ import { settingsSections } from "../pages/settings/settingsMetadata"
 const menuSections = [
   {
     label: "Workspace",
-    items: [{ label: "Dashboard", to: "/admin", icon: "dashboard", end: true, permission: "dashboard.view" }],
+    items: [
+      { label: "Dashboard", to: "/admin", icon: "dashboard", end: true, permission: "dashboard.view" },
+      { label: "Test Library", to: "/admin/test-library", icon: "library", permission: "testSeries.view" },
+    ],
+  },
+  {
+    label: "Test management",
+    items: [
+      { label: "Test series", to: "/admin/test-series", icon: "series", permission: "testSeries.view" },
+      { label: "Question bank", to: "/admin/questions", icon: "questions", permission: "questions.view" },
+      { label: "Attempt reviews & results", to: "/admin/attempt-reviews", icon: "review", permission: "attemptReviews.view" },
+      {
+        key: "settings",
+        label: "Website Settings",
+        to: "/admin/settings/general",
+        icon: "settings",
+        permission: "settings.view",
+        children: settingsSections.map(({ key, label }) => ({ label, to: `/admin/settings/${key}` })),
+      },
+    ],
   },
   {
     label: "User Management",
@@ -24,23 +43,6 @@ const menuSections = [
       { label: "Curriculums", to: "/admin/curriculums", icon: "book", permission: "curriculums.view" },
       { label: "Subjects", to: "/admin/subjects", icon: "grid", permission: "subjects.view" },
       { label: "Test topics", to: "/admin/topics", icon: "topic", permission: "topics.view" },
-    ],
-  },
-  {
-    label: "Test management",
-    items: [
-      { label: "Test Library", to: "/admin/test-library", icon: "library", permission: "testSeries.view" },
-      { label: "Test series", to: "/admin/test-series", icon: "series", permission: "testSeries.view" },
-      { label: "Question bank", to: "/admin/questions", icon: "questions", permission: "questions.view" },
-      { label: "Attempt reviews", to: "/admin/attempt-reviews", icon: "review", permission: "attemptReviews.view" },
-      {
-        key: "settings",
-        label: "Website Settings",
-        to: "/admin/settings/general",
-        icon: "settings",
-        permission: "settings.view",
-        children: settingsSections.map(({ key, label }) => ({ label, to: `/admin/settings/${key}` })),
-      },
     ],
   },
   {

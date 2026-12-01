@@ -23,6 +23,10 @@ const adminRoleSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    defaultForTeachers: {
+      type: Boolean,
+      default: false,
+    },
     status: {
       type: String,
       enum: ['active', 'inactive'],

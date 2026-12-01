@@ -168,7 +168,9 @@ function TestSeriesFormPage({ mode }) {
     try {
       if (mode === "create") await createTestSeries(payload)
       else await updateTestSeries(id, payload)
-      navigate("/admin/test-series")
+      navigate("/admin/test-series", {
+        state: { notice: mode === "create" ? "Test series created successfully." : "Test series updated successfully." },
+      })
     } catch (requestError) {
       setError(requestError.response?.data?.message || "Test series could not be saved.")
     } finally {

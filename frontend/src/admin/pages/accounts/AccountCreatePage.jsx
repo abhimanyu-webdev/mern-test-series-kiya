@@ -90,8 +90,9 @@ function AccountCreatePage({ accountType }) {
           <div className="admin-account-create-note" role="note">
             <span aria-hidden="true">INFO</span>
             <p>
-              OTP is skipped for this admin-created account. Set an initial password and share it
-              securely with the {lowerLabel}; no password email is sent.
+              {accountType === "teacher"
+                ? "This teacher will receive the active default teacher role configured by a Super Admin. Set an initial password and share it securely; no password email is sent."
+                : `OTP is skipped for this admin-created account. Set an initial password and share it securely with the ${lowerLabel}; no password email is sent.`}
             </p>
           </div>
 

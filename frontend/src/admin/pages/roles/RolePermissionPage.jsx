@@ -1,26 +1,15 @@
 import { useEffect, useState } from "react"
-import { useOutletContext } from "react-router-dom"
+import { Link, useLocation, useOutletContext } from "react-router-dom"
 import ConfirmDeleteModal from "../../components/ConfirmDeleteModal"
 import DataTable from "../../components/DataTable"
-import FormInput from "../../components/FormInput"
-import FormSelect from "../../components/FormSelect"
 import PageHeader from "../../components/PageHeader"
 import StatusBadge from "../../components/StatusBadge"
 import {
   assignAdminRole,
-  createAdminRole,
   deleteAdminRole,
   getAdminAccounts,
   getAdminRoles,
-  updateAdminRole,
 } from "../../services/adminApi"
-
-const emptyRole = {
-  name: "",
-  description: "",
-  permissions: [],
-  status: "active",
-}
 
 function getErrorMessage(error, fallback) {
   return error.response?.data?.message || fallback
@@ -28,15 +17,12 @@ function getErrorMessage(error, fallback) {
 
 function RolePermissionPage() {
   const { user } = useOutletContext()
+  const location = useLocation()
   const [roles, setRoles] = useState([])
   const [accounts, setAccounts] = useState([])
-  const [permissionGroups, setPermissionGroups] = useState([])
   const [assignmentDrafts, setAssignmentDrafts] = useState({})
-  const [form, setForm] = useState(null)
-  const [editingRole, setEditingRole] = useState(null)
   const [roleToDelete, setRoleToDelete] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
   const [savingAccount, setSavingAccount] = useState("")
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState("")
@@ -79,79 +65,10 @@ function RolePermissionPage() {
     const nextAccounts = accountResponse.data.data.accounts
     setRoles(nextRoles)
     setAccounts(nextAccounts)
-    setPermissionGroups(roleResponse.data.data.permissionGroups)
     setError("")
     setAssignmentDrafts(Object.fromEntries(
       nextAccounts.map((account) => [account._id, account.adminRole?._id || ""]),
     ))
-  }
-
-  function startCreate() {
-    setEditingRole(null)
-    setForm({ ...emptyRole, permissions: [] })
-    setError("")
-    setNotice("")
-  }
-
-  function startEdit(role) {
-    setEditingRole(role)
-    setForm({
-      name: role.name,
-      description: role.description || "",
-      permissions: role.permissions,
-      status: role.status,
-    })
-    setError("")
-    setNotice("")
-  }
-
-  function togglePermission(group, permissionKey) {
-    setForm((current) => {
-      const selected = new Set(current.permissions)
-      if (selected.has(permissionKey)) {
-        selected.delete(permissionKey)
-        if (permissionKey === `${group.key}.view`) {
-          group.permissions.forEach(({ key }) => selected.delete(key))
-        }
-      } else {
-        selected.add(permissionKey)
-        if (permissionKey !== `${group.key}.view`) selected.add(`${group.key}.view`)
-      }
-      return { ...current, permissions: [...selected] }
-    })
-  }
-
-  function toggleAllPermissions() {
-    const allKeys = permissionGroups.flatMap((group) => group.permissions.map(({ key }) => key))
-    const hasAll = allKeys.every((key) => form.permissions.includes(key))
-    setForm((current) => ({
-      ...current,
-      permissions: hasAll ? [] : allKeys,
-    }))
-  }
-
-  async function saveRole(event) {
-    event.preventDefault()
-    setSaving(true)
-    setError("")
-    setNotice("")
-    try {
-      if (editingRole) {
-        await updateAdminRole(editingRole._id, form)
-        setNotice("Role updated successfully.")
-      } else {
-        await createAdminRole(form)
-        setNotice("Role created successfully.")
-      }
-      setEditingRole(null)
-      setForm(null)
-      setLoading(true)
-      await loadData()
-    } catch (requestError) {
-      setError(getErrorMessage(requestError, "Role could not be saved."))
-    } finally {
-      setSaving(false)
-    }
   }
 
   async function saveAssignment(account) {
@@ -197,6 +114,7 @@ function RolePermissionPage() {
         <div className="admin-role-name">
           <strong>{role.name}</strong>
           <small>{role.description || "No description"}</small>
+          {role.defaultForTeachers && <span className="admin-role-default-badge">Default for new teachers</span>}
         </div>
       ),
     },
@@ -216,7 +134,7 @@ function RolePermissionPage() {
       label: "Actions",
       render: (role) => (
         <div className="admin-row-actions">
-          <button type="button" onClick={() => startEdit(role)} aria-label={`Edit ${role.name}`}>Edit</button>
+          <Link to={`/admin/roles-permissions/${role._id}/edit`} aria-label={`Edit ${role.name}`}>Edit</Link>
           <button
             type="button"
             className="admin-row-action--danger"
@@ -230,25 +148,20 @@ function RolePermissionPage() {
       ),
     },
   ]
-  const allPermissionKeys = permissionGroups.flatMap((group) => group.permissions.map(({ key }) => key))
-  const selectedPermissionCount = form?.permissions.length || 0
-  const allPermissionsSelected = allPermissionKeys.length > 0
-    && allPermissionKeys.every((key) => form?.permissions.includes(key))
-
   return (
     <>
       <PageHeader
         title="Roles & Permissions"
         current="Roles & Permissions"
-        description="Create dashboard roles, control module access, and assign roles to admin or teacher accounts."
+        description="Create dashboard roles, control module access, and assign roles to admin or teacher accounts. Role changes apply to all accounts using that role."
         action={(
-          <button className="admin-button admin-button--primary" type="button" onClick={startCreate}>
+          <Link className="admin-button admin-button--primary" to="/admin/roles-permissions/new">
             <span aria-hidden="true">+</span> Create role
-          </button>
+          </Link>
         )}
       />
 
-      {notice && <p className="admin-notice admin-notice--success" role="status">{notice}</p>}
+      {(location.state?.notice || notice) && <p className="admin-notice admin-notice--success" role="status">{location.state?.notice || notice}</p>}
       {error && <p className="admin-notice admin-notice--error" role="alert">{error}</p>}
 
       <section className="admin-panel admin-role-panel">
@@ -266,116 +179,12 @@ function RolePermissionPage() {
           emptyTitle="No custom roles yet"
           emptyDescription="Create a role, choose its permissions, then assign it to an admin or tutor account."
           emptyAction={!loading && (
-            <button className="admin-button admin-button--primary" type="button" onClick={startCreate}>
+            <Link className="admin-button admin-button--primary" to="/admin/roles-permissions/new">
               Create your first role
-            </button>
+            </Link>
           )}
         />
       </section>
-
-      {form && (
-        <section className="admin-panel admin-role-panel">
-          <div className="admin-panel-heading">
-            <div>
-              <h2>{editingRole ? `Edit ${editingRole.name}` : "Create a role"}</h2>
-              <p>Grant only the access this team role needs. View access is required for other actions.</p>
-            </div>
-            <button className="admin-button admin-button--subtle" type="button" onClick={() => { setEditingRole(null); setForm(null) }}>
-              Cancel
-            </button>
-          </div>
-          <form onSubmit={saveRole} className="admin-role-form">
-            <div className="admin-form-grid">
-              <FormInput
-                id="admin-role-name"
-                label="Role name"
-                placeholder="e.g. Content Manager"
-                value={form.name}
-                maxLength={60}
-                required
-                onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-              />
-              <FormSelect
-                id="admin-role-status"
-                label="Status"
-                value={form.status}
-                onChange={(event) => setForm((current) => ({ ...current, status: event.target.value }))}
-              >
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-              </FormSelect>
-              <div className="admin-form-field admin-form-field--full">
-                <label htmlFor="admin-role-description">Description</label>
-                <textarea
-                  id="admin-role-description"
-                  className="admin-input admin-textarea"
-                  rows="2"
-                  maxLength={300}
-                  placeholder="Briefly explain this role's responsibilities"
-                  value={form?.description || ""}
-                  onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
-                />
-              </div>
-            </div>
-
-            <div className="admin-role-permissions-heading">
-              <div>
-                <span className="admin-eyebrow">ACCESS CONTROL</span>
-                <h3>Permission matrix</h3>
-                <p>Super Admin access is reserved and cannot be granted by a custom role.</p>
-              </div>
-              <div className="admin-role-permission-tools">
-                <span className="admin-role-permission-total">
-                  {selectedPermissionCount} <span>of {allPermissionKeys.length} permissions</span>
-                </span>
-                <label className="admin-checkbox-field admin-role-select-all">
-                  <input
-                    type="checkbox"
-                    checked={allPermissionsSelected}
-                    onChange={toggleAllPermissions}
-                  />
-                  <span>Select all permissions</span>
-                </label>
-              </div>
-            </div>
-
-            <div className="admin-role-permission-grid">
-              {permissionGroups.map((group) => (
-                <fieldset className="admin-role-permission-group" key={group.key}>
-                  <legend>{group.label}</legend>
-                  <span className="admin-role-group-count">
-                    {group.permissions.filter(({ key }) => form.permissions.includes(key)).length}/{group.permissions.length}
-                  </span>
-                  <div>
-                    {group.permissions.map(({ key, label }) => (
-                      <label
-                        className={`admin-checkbox-field admin-role-permission-option${form.permissions.includes(key) ? " admin-role-permission-option--selected" : ""}`}
-                        key={key}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={form.permissions.includes(key)}
-                          onChange={() => togglePermission(group, key)}
-                        />
-                        <span>{label}</span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-              ))}
-            </div>
-
-            <div className="admin-role-form-actions">
-              <button className="admin-button admin-button--primary" type="submit" disabled={saving}>
-                {saving ? "Saving..." : editingRole ? "Save changes" : "Create role"}
-              </button>
-              <button className="admin-button admin-button--subtle" type="button" onClick={() => { setEditingRole(null); setForm(null) }}>
-                Cancel
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
 
       <section className="admin-panel admin-role-panel">
         <div className="admin-panel-heading">

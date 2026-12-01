@@ -306,7 +306,8 @@ function AccountListPage({ accountType }) {
           permissionGroups={permissionGroups}
           showAdminRole={accountType === "user"}
           isStudent={accountType === "student"}
-          canManageStudent={can("students.update")}
+          canManageStudentTokens={can("students.update")}
+          canAssignStudentTests={can("testSeries.assignStudents")}
           onStudentBalanceChange={updateStudentBalance}
           onClose={closeForm}
           onSave={saveAccount}

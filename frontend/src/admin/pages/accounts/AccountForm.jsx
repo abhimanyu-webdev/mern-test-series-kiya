@@ -34,7 +34,7 @@ function formatTokenDate(value) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value))
 }
 
-function StudentWalletControls({ studentId, canManage, onBalanceChange }) {
+function StudentWalletControls({ studentId, canManageTokens, canAssignTests, onBalanceChange }) {
   const [wallet, setWallet] = useState(null)
   const [testSeries, setTestSeries] = useState([])
   const [amount, setAmount] = useState("")
@@ -48,7 +48,7 @@ function StudentWalletControls({ studentId, canManage, onBalanceChange }) {
   useEffect(() => {
     let active = true
     const requests = [getAdminStudentWallet(studentId)]
-    if (canManage) requests.push(getAssignableTestSeries())
+    if (canAssignTests) requests.push(getAssignableTestSeries())
     Promise.all(requests)
       .then(([walletResponse, seriesResponse]) => {
         if (!active) return
@@ -64,7 +64,7 @@ function StudentWalletControls({ studentId, canManage, onBalanceChange }) {
     return () => {
       active = false
     }
-  }, [canManage, studentId])
+  }, [canAssignTests, studentId])
 
   async function handleGrant() {
     setBusy(true)
@@ -138,7 +138,7 @@ function StudentWalletControls({ studentId, canManage, onBalanceChange }) {
             <span>Granted <strong>{wallet.totalGranted}</strong></span>
             <span>Used <strong>{wallet.totalUsed}</strong></span>
           </div>
-          {canManage && (
+          {canManageTokens && (
             <div className="admin-student-wallet-actions">
               <div className="admin-student-wallet-action">
                 <h4>Grant tokens</h4>
@@ -169,6 +169,10 @@ function StudentWalletControls({ studentId, canManage, onBalanceChange }) {
                   </button>
                 </div>
               </div>
+            </div>
+          )}
+          {canAssignTests && (
+            <div className="admin-student-wallet-actions">
               <div className="admin-student-wallet-action">
                 <h4>Assign a test</h4>
                 <div className="admin-student-wallet-form">
@@ -207,7 +211,7 @@ function StudentWalletControls({ studentId, canManage, onBalanceChange }) {
                     <span className={`admin-student-assignment-status admin-student-assignment-status--${assignment.status}`}>
                       {assignment.status}
                     </span>
-                    {canManage && assignment.status === "assigned" && !assignment.attemptId && (
+                    {canAssignTests && assignment.status === "assigned" && !assignment.attemptId && (
                       <button className="admin-row-action--danger" type="button" onClick={() => handleRevoke(assignment.id)} disabled={busy}>
                         Remove
                       </button>
@@ -249,7 +253,8 @@ function AccountForm({
   permissionGroups = [],
   showAdminRole = false,
   isStudent = false,
-  canManageStudent = false,
+  canManageStudentTokens = false,
+  canAssignStudentTests = false,
   onStudentBalanceChange = () => {},
   onClose,
   onSave,
@@ -456,15 +461,6 @@ function AccountForm({
                               {permission.label}
                             </span>
                           ))}
-                          {isStudent && readOnly && (
-                            <div className="admin-form-field admin-form-field--full">
-                              <StudentWalletControls
-                                studentId={account._id}
-                                canManage={canManageStudent}
-                                onBalanceChange={onStudentBalanceChange}
-                              />
-                            </div>
-                          )}
                         </div>
                       </fieldset>
                     ))}
@@ -473,6 +469,16 @@ function AccountForm({
                   <p className="admin-role-empty">This role currently has no permissions.</p>
                 )}
               </section>
+            )}
+            {isStudent && readOnly && (canManageStudentTokens || canAssignStudentTests) && (
+              <div className="admin-form-field admin-form-field--full">
+                <StudentWalletControls
+                  studentId={account._id}
+                  canManageTokens={canManageStudentTokens}
+                  canAssignTests={canAssignStudentTests}
+                  onBalanceChange={onStudentBalanceChange}
+                />
+              </div>
             )}
           </div>
 

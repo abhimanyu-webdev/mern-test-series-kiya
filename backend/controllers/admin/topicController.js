@@ -99,6 +99,26 @@ function handleDuplicateTopic(error) {
   throw createHttpError(409, message)
 }
 
+async function generateTopicCode(subject, name) {
+  const base = name
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 32)
+    .replace(/-+$/g, '') || 'TOPIC'
+
+  let code = base
+  let suffix = 2
+  while (await TestTopic.exists({ subject, code })) {
+    const suffixText = `-${suffix}`
+    code = `${base.slice(0, 32 - suffixText.length).replace(/-+$/g, '')}${suffixText}`
+    suffix += 1
+  }
+  return code
+}
+
 export async function listTopicOptions(req, res) {
   assertValidObjectId(req.query.subject, 'subject')
   if (!await Subject.exists({ _id: req.query.subject })) {
@@ -170,9 +190,10 @@ export async function getTopic(req, res) {
 
 export async function createTopic(req, res) {
   const input = getTopicInput(req.body)
-  if (!input.subject || !input.name || !input.code) {
-    throw createHttpError(400, 'Subject, topic name, and topic code are required.')
+  if (!input.subject || !input.name) {
+    throw createHttpError(400, 'Subject and topic name are required.')
   }
+  if (!input.code) input.code = await generateTopicCode(input.subject, input.name)
   await validateTopicParents(input)
 
   try {
