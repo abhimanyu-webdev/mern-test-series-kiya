@@ -171,6 +171,7 @@ export async function listPublicCatalog(req, res) {
   const activeTopics = topicRecords.filter((record) => subjectIds.has(record.subject.toString()))
   const total = catalog.total?.[0]?.value || 0
 
+  res.set('Cache-Control', 'public, max-age=15, s-maxage=30, stale-while-revalidate=60')
   return res.status(200).json({
     success: true,
     data: {

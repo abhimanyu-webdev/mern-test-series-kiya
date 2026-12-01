@@ -19,6 +19,43 @@ const emptyCatalog = {
   },
 };
 
+const maxRateLimitRetries = 2;
+
+function getRateLimitDelay(error, retry) {
+  const retryAfter = error.response?.headers?.["retry-after"];
+  const retryAfterSeconds = Number(retryAfter);
+
+  if (Number.isFinite(retryAfterSeconds) && retryAfterSeconds >= 0) {
+    return Math.min(retryAfterSeconds * 1000, 5000);
+  }
+
+  const retryAt = Date.parse(retryAfter);
+  if (Number.isFinite(retryAt)) {
+    return Math.min(Math.max(retryAt - Date.now(), 0), 5000);
+  }
+
+  return 1000 * (retry + 1);
+}
+
+async function getPublicCatalogWithRetry(parameters, config) {
+  let retry = 0;
+
+  while (true) {
+    try {
+      return await getPublicCatalog(parameters, config);
+    } catch (error) {
+      if (error.response?.status !== 429 || retry >= maxRateLimitRetries) {
+        throw error;
+      }
+
+      await new Promise((resolve) => {
+        setTimeout(resolve, getRateLimitDelay(error, retry));
+      });
+      retry += 1;
+    }
+  }
+}
+
 export default function usePublicCatalog(parameters = {}) {
   const query = useMemo(() => {
     const entries = Object.entries(parameters).filter(
@@ -53,7 +90,7 @@ export default function usePublicCatalog(parameters = {}) {
       error: "",
     }));
 
-    getPublicCatalog(params, {
+    getPublicCatalogWithRetry(params, {
       signal: controller.signal,
     })
       .then(({ data }) => {
@@ -102,7 +139,9 @@ export default function usePublicCatalog(parameters = {}) {
               : emptyCatalog,
           loading: false,
           error:
-            error.response?.data?.message ||
+            (error.response?.status === 429
+              ? "The test catalogue is temporarily busy. Please wait a moment and try again."
+              : error.response?.data?.message) ||
             error.message ||
             "The test catalogue could not be loaded.",
         }));
