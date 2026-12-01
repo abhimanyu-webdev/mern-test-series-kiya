@@ -1,4 +1,5 @@
 import axios from "axios";
+import retryRateLimitedRequest from "./retryRateLimitedRequest";
 
 const API = axios.create({
     baseURL: "/api",
@@ -22,5 +23,5 @@ export const logoutUser = () => {
 };
 
 export const getCurrentUser = () => {
-    return API.get("/auth/me");
+    return retryRateLimitedRequest(() => API.get("/auth/me"));
 };

@@ -18,6 +18,13 @@ function getDesktopViewport() {
   return desktopQuery?.matches ?? true
 }
 
+function getWorkspaceRequestError(requestError, fallback) {
+  if (requestError.response?.status === 429) {
+    return "The workspace is temporarily busy. Please wait a moment and try again."
+  }
+  return requestError.response?.data?.message || fallback
+}
+
 function AdminLayout() {
   const location = useLocation()
   const navigate = useNavigate()
@@ -49,7 +56,7 @@ function AdminLayout() {
         } else if (requestError.response?.status === 403) {
           navigate("/dashboard", { replace: true })
         } else {
-          setError(requestError.response?.data?.message || "Admin account could not be loaded.")
+          setError(getWorkspaceRequestError(requestError, "Admin account could not be loaded."))
         }
       })
       .finally(() => {
@@ -81,7 +88,7 @@ function AdminLayout() {
           navigate("/login", { replace: true })
           return
         }
-        setAccessRefreshError(requestError.response?.data?.message || "Workspace permissions could not be refreshed.")
+        setAccessRefreshError(getWorkspaceRequestError(requestError, "Workspace permissions could not be refreshed."))
       }
     }
 

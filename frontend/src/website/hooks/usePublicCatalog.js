@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { getPublicCatalog } from "../websiteApi";
+import retryRateLimitedRequest from "../../services/retryRateLimitedRequest";
 
 const emptyCatalog = {
   testSeries: [],
@@ -18,43 +19,6 @@ const emptyCatalog = {
     totalPages: 0,
   },
 };
-
-const maxRateLimitRetries = 2;
-
-function getRateLimitDelay(error, retry) {
-  const retryAfter = error.response?.headers?.["retry-after"];
-  const retryAfterSeconds = Number(retryAfter);
-
-  if (Number.isFinite(retryAfterSeconds) && retryAfterSeconds >= 0) {
-    return Math.min(retryAfterSeconds * 1000, 5000);
-  }
-
-  const retryAt = Date.parse(retryAfter);
-  if (Number.isFinite(retryAt)) {
-    return Math.min(Math.max(retryAt - Date.now(), 0), 5000);
-  }
-
-  return 1000 * (retry + 1);
-}
-
-async function getPublicCatalogWithRetry(parameters, config) {
-  let retry = 0;
-
-  while (true) {
-    try {
-      return await getPublicCatalog(parameters, config);
-    } catch (error) {
-      if (error.response?.status !== 429 || retry >= maxRateLimitRetries) {
-        throw error;
-      }
-
-      await new Promise((resolve) => {
-        setTimeout(resolve, getRateLimitDelay(error, retry));
-      });
-      retry += 1;
-    }
-  }
-}
 
 export default function usePublicCatalog(parameters = {}) {
   const query = useMemo(() => {
@@ -90,9 +54,10 @@ export default function usePublicCatalog(parameters = {}) {
       error: "",
     }));
 
-    getPublicCatalogWithRetry(params, {
-      signal: controller.signal,
-    })
+    retryRateLimitedRequest(() =>
+      getPublicCatalog(params, {
+        signal: controller.signal,
+      }))
       .then(({ data }) => {
         if (!active) return;
 
