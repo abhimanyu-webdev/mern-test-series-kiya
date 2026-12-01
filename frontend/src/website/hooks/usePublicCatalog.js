@@ -23,9 +23,7 @@ export default function usePublicCatalog(parameters = {}) {
   const query = useMemo(() => {
     const entries = Object.entries(parameters).filter(
       ([, value]) =>
-        value !== "" &&
-        value !== undefined &&
-        value !== null
+        value !== "" && value !== undefined && value !== null
     );
 
     return new URLSearchParams(entries).toString();
@@ -104,9 +102,7 @@ export default function usePublicCatalog(parameters = {}) {
   const isCurrentRequest = request.query === query;
 
   return {
-    catalog: isCurrentRequest
-      ? request.catalog
-      : emptyCatalog,
+    catalog: isCurrentRequest ? request.catalog : emptyCatalog,
     loading: !isCurrentRequest || request.loading,
     error: isCurrentRequest ? request.error : "",
   };
