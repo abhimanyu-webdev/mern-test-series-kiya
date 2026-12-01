@@ -2,13 +2,15 @@
 import axios from "axios";
 
 const websiteApi = axios.create({
-  baseURL: "https://api.kiyalearningtestseries.com/api/v1/public",
+  // Requests will go through the Vercel rewrite
+  baseURL: "/api/v1/public",
+
   timeout: 30000,
+
   headers: {
     Accept: "application/json",
     "Content-Type": "application/json",
   },
-  withCredentials: true,
 });
 
 // Get public test catalogue
@@ -21,10 +23,12 @@ export function getPublicCatalog(parameters = {}, config = {}) {
 
 // Get public website settings
 export function getPublicSettings(config = {}) {
-  return websiteApi.get("/settings", config);
+  return websiteApi.get("/settings", {
+    ...config,
+  });
 }
 
-// Optional: Get a single public API endpoint
+// Get a single public API endpoint
 export function getPublicData(endpoint, parameters = {}, config = {}) {
   return websiteApi.get(endpoint, {
     ...config,
