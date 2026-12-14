@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react"
 import { Link, useParams } from "react-router-dom"
-import useSiteSettings from "../../services/useSiteSettings"
 import { catalogTypes } from "../catalogMetadata"
 import WebsiteCatalogFilter from "../components/WebsiteCatalogFilter"
 import PublicTestCard from "../components/PublicTestCard"
@@ -9,7 +8,6 @@ import usePublicCatalog from "../hooks/usePublicCatalog"
 function WebsiteCategoryPage({ type }) {
   const { id } = useParams()
   const metadata = catalogTypes[type]
-  const { settings } = useSiteSettings()
   const [page, setPage] = useState(1)
   const [filters, setFilters] = useState({ [metadata.idField]: id })
 
@@ -32,19 +30,17 @@ function WebsiteCategoryPage({ type }) {
     <div className="web-page">
       <section className="web-detail-hero">
         <div className="web-container web-detail-hero-content">
-          <nav className="web-breadcrumb web-breadcrumb--light" aria-label="Breadcrumb">
+          <nav className="web-breadcrumb" aria-label="Breadcrumb">
             <Link to="/">Home</Link><span aria-hidden="true">/</span>
             <Link to={`/${type}`}>{metadata.label}</Link><span aria-hidden="true">/</span>
-            <span>{category?.name || metadata.singular}</span>
+            <span>{category?.displayName || category?.name || metadata.singular}</span>
           </nav>
           <span className="web-eyebrow">{metadata.singular.toUpperCase()} TEST SERIES</span>
-          <h1>{category?.name || "Explore available tests"}</h1>
+          <h1>{category?.displayName || category?.name || "Explore available tests"}</h1>
           <p>{metadata.intro}</p>
           <div className="web-detail-hero-actions">
             <a className="web-button" href="#available-test-series">Explore test series <span aria-hidden="true">→</span></a>
-            {settings?.contact?.contactEmail && (
-              <a className="web-button web-button--outline" href={`mailto:${settings.contact.contactEmail}`}>Contact us</a>
-            )}
+            <Link className="web-button web-button--outline" to="/test-series">Browse all tests</Link>
           </div>
         </div>
       </section>
@@ -62,7 +58,7 @@ function WebsiteCategoryPage({ type }) {
             <div>
               <span className="web-eyebrow">YOUR NEXT PRACTICE</span>
               <h2>Available test series</h2>
-              <p>{category ? `Choose a test to begin practicing in ${category.name}.` : "Published tests currently available to explore."}</p>
+              <p>{category ? `Choose a test to begin practicing in ${category.displayName || category.name}.` : "Published tests currently available to explore."}</p>
             </div>
             <Link className="web-text-link" to="/test-series">All test series <span aria-hidden="true">→</span></Link>
           </div>
@@ -101,7 +97,7 @@ function WebsiteCategoryPage({ type }) {
               <p>
                 {hasRefinements
                   ? "Try clearing one or more filters to see available test series."
-                  : `Published test series for ${category.name} will appear here when they are available.`}
+                  : `Published test series for ${category.displayName || category.name} will appear here when they are available.`}
               </p>
             </div>
           )}

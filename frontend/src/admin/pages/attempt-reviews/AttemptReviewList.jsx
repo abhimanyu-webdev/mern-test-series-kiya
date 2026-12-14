@@ -20,6 +20,7 @@ function AttemptReviewList() {
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const [selectedStudent, setSelectedStudent] = useState(null)
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -80,7 +81,7 @@ function AttemptReviewList() {
             <div className="admin-table-scroll">
               <table className="admin-table admin-review-table">
                 <thead>
-                  <tr><th>Student</th><th>Test series</th><th>Submitted</th><th>Score</th><th>Outcome</th><th>Results</th><th /></tr>
+                  <tr><th>Student</th><th>Test series</th><th>Submitted</th><th>Score</th><th>Outcome</th><th>Student details</th><th /></tr>
                 </thead>
                 <tbody>
                   {attempts.map((attempt) => (
@@ -101,7 +102,11 @@ function AttemptReviewList() {
                             : attempt.passed === null ? "—" : attempt.passed ? "Passed" : "Not passed"}
                         </span>
                       </td>
-                      <td><span className={`admin-review-count${attempt.resultsReleased ? " admin-review-count--ready" : ""}`}>{attempt.resultsReleased ? "Released" : "Held"}</span></td>
+                      <td>
+                        <button className="admin-button admin-button--subtle" type="button" onClick={() => setSelectedStudent(attempt.student)}>
+                          View student details
+                        </button>
+                      </td>
                       <td>
                         <Link className="admin-button admin-button--subtle" to={`/admin/attempt-reviews/${attempt.id}`}>
                           {attempt.pendingReviewCount > 0 || !attempt.resultsReleased ? "Review" : "View result"}
@@ -128,7 +133,54 @@ function AttemptReviewList() {
           </div>
         )}
       </section>
+      {selectedStudent && (
+        <div className="admin-modal-backdrop" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setSelectedStudent(null)
+        }}>
+          <section
+            className="admin-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="attempt-student-details-title"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <header className="admin-modal-header">
+              <div>
+                <span className="admin-eyebrow">STUDENT PROFILE</span>
+                <h2 id="attempt-student-details-title">Student details</h2>
+              </div>
+              <button className="admin-icon-button" type="button" aria-label="Close dialog" onClick={() => setSelectedStudent(null)}>×</button>
+            </header>
+            <div className="admin-form-grid admin-form-grid--padded">
+              <StudentDetail label="Student name" value={selectedStudent.name} />
+              <StudentDetail label="Email address" value={selectedStudent.email} />
+              <StudentDetail label="Parent mobile number" value={selectedStudent.parentMobile} />
+              <StudentDetail label="Teacher" value={selectedStudent.teacher?.name} />
+              <StudentDetail label="Coordinator" value={selectedStudent.coordinator?.name} />
+              <StudentDetail label="Country" value={selectedStudent.country?.name} />
+              <StudentDetail label="Grade" value={selectedStudent.grade?.name} />
+              <StudentDetail label="Curriculum" value={selectedStudent.curriculum?.name} />
+              <StudentDetail label="Subject" value={selectedStudent.subject?.name} />
+              <StudentDetail label="Test topic" value={selectedStudent.topic?.name} />
+              <StudentDetail label="Email verification" value={selectedStudent.emailVerified ? "Verified" : "Unverified"} />
+              <StudentDetail label="Joined" value={formatDate(selectedStudent.createdAt)} />
+            </div>
+            <footer className="admin-modal-actions">
+              <button className="admin-button admin-button--subtle" type="button" onClick={() => setSelectedStudent(null)}>Close</button>
+            </footer>
+          </section>
+        </div>
+      )}
     </>
+  )
+}
+
+function StudentDetail({ label, value }) {
+  return (
+    <div className="admin-form-field">
+      <span className="admin-account-detail-label">{label}</span>
+      <span className="admin-account-detail-value">{value || "—"}</span>
+    </div>
   )
 }
 

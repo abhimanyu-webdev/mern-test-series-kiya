@@ -80,7 +80,19 @@ export async function listAttemptReviews(req, res) {
   const [attempts, total] = await Promise.all([
     TestAttempt.find(filter)
       .select('student testSeries testSeriesTitle testSeriesCode status resultsReleased score totalMarks passingMarks passed startedAt submittedAt questionSnapshots.reviewStatus')
-      .populate('student', 'name email')
+      .populate({
+        path: 'student',
+        select: 'name email emailVerified createdAt parentMobile teacher coordinator country grade curriculum subject topic',
+        populate: [
+          { path: 'teacher', select: 'name email' },
+          { path: 'coordinator', select: 'name email' },
+          { path: 'country', select: 'name countryCode' },
+          { path: 'grade', select: 'name' },
+          { path: 'curriculum', select: 'name' },
+          { path: 'subject', select: 'name' },
+          { path: 'topic', select: 'name code' },
+        ],
+      })
       .sort({ submittedAt: -1, _id: -1 })
       .skip((page - 1) * limit)
       .limit(limit)

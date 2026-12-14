@@ -253,6 +253,10 @@ export function getAdminStudents(params) {
   return adminApi.get("/students", { params })
 }
 
+export function getStudentCreationOptions() {
+  return adminApi.get("/students/options")
+}
+
 export function updateAdminStudent(id, data) {
   return adminApi.put(`/students/${id}`, data)
 }

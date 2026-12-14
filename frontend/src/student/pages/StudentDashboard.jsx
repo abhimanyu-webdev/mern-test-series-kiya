@@ -177,7 +177,7 @@ function StudentDashboard({ library = false }) {
               >
                 <option value="">{field.key === "country" ? "All countries" : `All ${field.label.toLowerCase()}s`}</option>
                 {getHierarchyOptions(field, categories, filterValues).map((option) => (
-                  <option value={option.id} key={option.id}>{option.name}</option>
+                  <option value={option.id} key={option.id}>{option.displayName || option.name}</option>
                 ))}
               </select>
             </label>

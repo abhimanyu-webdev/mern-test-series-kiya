@@ -1,57 +1,89 @@
+import { useMemo, useState } from "react"
 import { Link } from "react-router-dom"
-import { catalogTypes, categoryPath } from "../catalogMetadata"
+import { catalogTypes } from "../catalogMetadata"
+import WebsiteCatalogFilter from "../components/WebsiteCatalogFilter"
+import PublicTestCard from "../components/PublicTestCard"
 import usePublicCatalog from "../hooks/usePublicCatalog"
 
-function countryFlag(code) {
-  if (!code || !/^[A-Z]{2}$/.test(code)) return ""
-  return String.fromCodePoint(...[...code].map((letter) => letter.charCodeAt(0) + 127397))
-}
+const pageSize = 12
 
 function WebsiteCategoryIndexPage({ type }) {
   const metadata = catalogTypes[type]
-  const { catalog, loading, error } = usePublicCatalog({ limit: 1 })
-  const categories = catalog.categories[type] || []
+  const [filters, setFilters] = useState({})
+  const [appliedFilters, setAppliedFilters] = useState({})
+  const [page, setPage] = useState(1)
+  const parameters = useMemo(
+    () => ({ ...appliedFilters, page, limit: pageSize }),
+    [appliedFilters, page],
+  )
+  const { catalog, loading, error } = usePublicCatalog(parameters)
+
+  function applyFilters(nextFilters) {
+    setFilters(nextFilters)
+    setAppliedFilters(nextFilters)
+    setPage(1)
+  }
 
   return (
     <div className="web-page">
-      <div className="web-container">
-        <nav className="web-breadcrumb" aria-label="Breadcrumb">
-          <Link to="/">Home</Link><span aria-hidden="true">/</span><span>{metadata.label}</span>
-        </nav>
-        <header className="web-page-heading">
-          <span className="web-eyebrow">EXPLORE BY {metadata.label.toUpperCase()}</span>
+      <section className="web-detail-hero">
+        <div className="web-container web-detail-hero-content">
+          <nav className="web-breadcrumb" aria-label="Breadcrumb">
+            <Link to="/">Home</Link><span aria-hidden="true">/</span><span>{metadata.label}</span>
+          </nav>
           <h1>{metadata.label} for focused practice</h1>
           <p>{metadata.description} Choose an option below to see its available test series.</p>
-        </header>
+          <div className="web-detail-hero-actions">
+            <a className="web-button" href="#available-test-series">Explore test series <span aria-hidden="true">→</span></a>
+            <Link className="web-button web-button--outline" to="/test-series">Browse all tests</Link>
+          </div>
+        </div>
+      </section>
 
+      <div className="web-container web-category-index-results">
         {error && <p className="web-alert" role="alert">{error}</p>}
-        {loading ? (
-          <div className="web-category-grid" aria-label={`Loading ${metadata.label.toLowerCase()}`}>
-            {[1, 2, 3, 4].map((item) => <div className="web-category-skeleton" key={item} />)}
-          </div>
-        ) : categories.length ? (
-          <div className="web-category-grid">
-            {categories.map((category) => (
-              <Link className="web-category-card" to={categoryPath(type, category.id)} key={category.id}>
-                <span className="web-category-icon" aria-hidden="true">
-                  {type === "countries" ? countryFlag(category.countryCode) || "◎" : type === "subjects" ? "▤" : type === "topics" ? "✦" : "◆"}
-                </span>
-                <span className="web-category-copy">
-                  <strong>{category.name}</strong>
-                  <small>{category.testCount} published test{category.testCount === 1 ? "" : "s"}</small>
-                </span>
-                <span className="web-category-arrow" aria-hidden="true">→</span>
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <div className="web-empty-state">
-            <span aria-hidden="true">✦</span>
-            <h2>No {metadata.label.toLowerCase()} to show yet</h2>
-            <p>Published test series will appear here when they are available.</p>
-            <Link className="web-button" to="/">Browse the website</Link>
-          </div>
-        )}
+        <WebsiteCatalogFilter
+          categories={catalog.categories}
+          initialFilters={filters}
+          onSubmit={applyFilters}
+        />
+        <section className="web-section web-results-section" id="available-test-series">
+            <div className="web-section-heading">
+              <div>
+                <span className="web-eyebrow">YOUR NEXT PRACTICE</span>
+                <h2>Available test series</h2>
+                <p>{catalog.pagination.total} published tests to explore.</p>
+              </div>
+            </div>
+            {loading ? (
+              <div className="web-test-grid" aria-label="Loading test series">
+                {[1, 2, 3].map((item) => <div className="web-test-skeleton" key={item} />)}
+              </div>
+            ) : catalog.testSeries.length ? (
+              <>
+                <div className="web-test-grid">
+                  {catalog.testSeries.map((series, index) => (
+                    <PublicTestCard key={series._id} series={series} index={index} />
+                  ))}
+                </div>
+                {catalog.pagination.totalPages > 1 && (
+                  <div className="web-pagination">
+                    <span>{catalog.pagination.total} test series</span>
+                    <div>
+                      <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page === 1}>Previous</button>
+                      <span>Page {page} of {catalog.pagination.totalPages}</span>
+                      <button type="button" onClick={() => setPage((current) => Math.min(catalog.pagination.totalPages, current + 1))} disabled={page >= catalog.pagination.totalPages}>Next</button>
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="web-empty-state">
+                <h2>No matching tests</h2>
+                <p>Try changing your search or clearing one of the selected filters.</p>
+              </div>
+            )}
+        </section>
       </div>
     </div>
   )

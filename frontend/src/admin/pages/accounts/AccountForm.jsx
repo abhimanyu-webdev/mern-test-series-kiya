@@ -6,6 +6,7 @@ import {
   getAdminStudentWallet,
   getAssignableTestSeries,
   grantAdminStudentTokens,
+  getStudentCreationOptions,
   revokeAdminStudentTest,
 } from "../../services/adminApi"
 
@@ -138,11 +139,12 @@ function StudentWalletControls({ studentId, canManageTokens, canAssignTests, onB
             <span>Granted <strong>{wallet.totalGranted}</strong></span>
             <span>Used <strong>{wallet.totalUsed}</strong></span>
           </div>
-          {canManageTokens && (
+          {(canManageTokens || canAssignTests) && (
             <div className="admin-student-wallet-actions">
+              {canManageTokens && (
               <div className="admin-student-wallet-action">
                 <h4>Grant tokens</h4>
-                <div className="admin-student-wallet-form">
+                <div className="admin-student-wallet-form admin-student-wallet-form--grant">
                   <input
                     className="admin-input"
                     type="number"
@@ -169,13 +171,11 @@ function StudentWalletControls({ studentId, canManageTokens, canAssignTests, onB
                   </button>
                 </div>
               </div>
-            </div>
-          )}
-          {canAssignTests && (
-            <div className="admin-student-wallet-actions">
+              )}
+              {canAssignTests && (
               <div className="admin-student-wallet-action">
                 <h4>Assign a test</h4>
-                <div className="admin-student-wallet-form">
+                <div className="admin-student-wallet-form admin-student-wallet-form--assign">
                   <select
                     className="admin-select"
                     value={selectedSeries}
@@ -196,6 +196,7 @@ function StudentWalletControls({ studentId, canManageTokens, canAssignTests, onB
                 </div>
                 {!testSeries.length && <small className="admin-student-wallet-muted">No published, open tests are ready to assign.</small>}
               </div>
+              )}
             </div>
           )}
           <div className="admin-student-wallet-history">
@@ -265,12 +266,47 @@ function AccountForm({
     adminRole: account.adminRole?._id || "",
     password: "",
     confirmPassword: "",
+    parentMobile: account.parentMobile || "",
+    teacher: account.teacher?._id || account.teacher || "",
+    coordinator: account.coordinator?._id || account.coordinator || "",
+    country: account.country?._id || account.country || "",
+    grade: account.grade?._id || account.grade || "",
+    curriculum: account.curriculum?._id || account.curriculum || "",
+    subject: account.subject?._id || account.subject || "",
+    topic: account.topic?._id || account.topic || "",
   })
+  const [studentOptions, setStudentOptions] = useState({
+    countries: [],
+    grades: [],
+    curriculums: [],
+    subjects: [],
+    topics: [],
+    teachers: [],
+    coordinators: [],
+  })
+  const [loadingStudentOptions, setLoadingStudentOptions] = useState(isStudent)
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
   const [passwordVisible, setPasswordVisible] = useState(false)
   const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false)
   const readOnly = mode === "view"
+  useEffect(() => {
+    if (!isStudent) return undefined
+    let active = true
+    getStudentCreationOptions()
+      .then(({ data }) => {
+        if (active) setStudentOptions(data.data)
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.response?.data?.message || "Student selection options could not be loaded.")
+      })
+      .finally(() => {
+        if (active) setLoadingStudentOptions(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [isStudent])
   const selectedPermissionGroups = showAdminRole
     ? permissionGroups
       .map((group) => ({
@@ -295,6 +331,16 @@ function AccountForm({
         email: values.email.trim(),
         ...(showAdminRole ? { adminRole: values.adminRole } : {}),
         ...(values.password ? { password: values.password } : {}),
+        ...(isStudent ? {
+          parentMobile: values.parentMobile.trim(),
+          teacher: values.teacher,
+          coordinator: values.coordinator,
+          country: values.country,
+          grade: values.grade,
+          curriculum: values.curriculum,
+          subject: values.subject,
+          topic: values.topic,
+        } : {}),
       })
     } catch (saveError) {
       setError(saveError.response?.data?.message || `${accountLabel} could not be updated. Please try again.`)
@@ -306,6 +352,40 @@ function AccountForm({
   function handleBackdropClick(event) {
     if (event.target === event.currentTarget && !saving) onClose()
   }
+
+  function handleStudentChange(event) {
+    const { name, value } = event.target
+    setValues((current) => {
+      const next = { ...current, [name]: value }
+      if (name === "country") {
+        next.grade = ""
+        next.curriculum = ""
+        next.subject = ""
+        next.topic = ""
+      } else if (name === "grade") {
+        next.curriculum = ""
+        next.subject = ""
+        next.topic = ""
+      } else if (name === "curriculum") {
+        next.subject = ""
+        next.topic = ""
+      } else if (name === "subject") next.topic = ""
+      return next
+    })
+  }
+
+  const grades = studentOptions.grades.filter((grade) =>
+    !values.country || String(grade.country?._id || grade.country) === values.country,
+  )
+  const curriculums = studentOptions.curriculums.filter((curriculum) =>
+    !values.grade || String(curriculum.grade?._id || curriculum.grade) === values.grade,
+  )
+  const subjects = studentOptions.subjects.filter((subject) =>
+    !values.curriculum || String(subject.curriculum?._id || subject.curriculum) === values.curriculum,
+  )
+  const topics = studentOptions.topics.filter((topic) =>
+    !values.subject || String(topic.subject?._id || topic.subject) === values.subject,
+  )
 
   return (
     <div className="admin-modal-backdrop" onMouseDown={handleBackdropClick}>
@@ -347,6 +427,88 @@ function AccountForm({
               value={values.email}
               onChange={(event) => setValues((current) => ({ ...current, email: event.target.value }))}
             />
+            {isStudent && (
+              <>
+                {readOnly ? (
+                  <>
+                    <div className="admin-form-field">
+                      <span className="admin-account-detail-label">Parent mobile number</span>
+                      <span className="admin-account-detail-value">{account.parentMobile || "—"}</span>
+                    </div>
+                    <div className="admin-form-field">
+                      <span className="admin-account-detail-label">Teacher</span>
+                      <span className="admin-account-detail-value">{account.teacher?.name || "—"}</span>
+                    </div>
+                    <div className="admin-form-field">
+                      <span className="admin-account-detail-label">Coordinator</span>
+                      <span className="admin-account-detail-value">{account.coordinator?.name || "—"}</span>
+                    </div>
+                    <div className="admin-form-field">
+                      <span className="admin-account-detail-label">Country</span>
+                      <span className="admin-account-detail-value">{account.country?.name || "—"}</span>
+                    </div>
+                    <div className="admin-form-field">
+                      <span className="admin-account-detail-label">Grade</span>
+                      <span className="admin-account-detail-value">{account.grade?.name || "—"}</span>
+                    </div>
+                    <div className="admin-form-field">
+                      <span className="admin-account-detail-label">Curriculum</span>
+                      <span className="admin-account-detail-value">{account.curriculum?.name || "—"}</span>
+                    </div>
+                    <div className="admin-form-field">
+                      <span className="admin-account-detail-label">Subject</span>
+                      <span className="admin-account-detail-value">{account.subject?.name || "—"}</span>
+                    </div>
+                    <div className="admin-form-field">
+                      <span className="admin-account-detail-label">Test topic</span>
+                      <span className="admin-account-detail-value">{account.topic?.name || "—"}</span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <FormInput
+                      id="account-edit-parent-mobile"
+                      name="parentMobile"
+                      label="Parent mobile number"
+                      type="tel"
+                      placeholder="+91 98765 43210"
+                      maxLength={20}
+                      value={values.parentMobile}
+                      disabled={loadingStudentOptions || saving}
+                      onChange={handleStudentChange}
+                    />
+                    <FormSelect id="account-edit-teacher" name="teacher" label="Select teacher" value={values.teacher} disabled={loadingStudentOptions || saving} onChange={handleStudentChange}>
+                      <option value="">Select a teacher</option>
+                      {studentOptions.teachers.map((teacher) => <option key={teacher._id} value={teacher._id}>{teacher.name}</option>)}
+                    </FormSelect>
+                    <FormSelect id="account-edit-coordinator" name="coordinator" label="Select coordinator" value={values.coordinator} disabled={loadingStudentOptions || saving} onChange={handleStudentChange}>
+                      <option value="">Select a coordinator</option>
+                      {studentOptions.coordinators.map((coordinator) => <option key={coordinator._id} value={coordinator._id}>{coordinator.name}</option>)}
+                    </FormSelect>
+                    <FormSelect id="account-edit-country" name="country" label="Country" value={values.country} disabled={loadingStudentOptions || saving} onChange={handleStudentChange}>
+                      <option value="">Select country</option>
+                      {studentOptions.countries.map((country) => <option key={country._id} value={country._id}>{country.name}</option>)}
+                    </FormSelect>
+                    <FormSelect id="account-edit-grade" name="grade" label="Grade" value={values.grade} disabled={loadingStudentOptions || saving || !values.country} onChange={handleStudentChange}>
+                      <option value="">Select grade</option>
+                      {grades.map((grade) => <option key={grade._id} value={grade._id}>{grade.name}</option>)}
+                    </FormSelect>
+                    <FormSelect id="account-edit-curriculum" name="curriculum" label="Curriculum" value={values.curriculum} disabled={loadingStudentOptions || saving || !values.grade} onChange={handleStudentChange}>
+                      <option value="">Select curriculum</option>
+                      {curriculums.map((curriculum) => <option key={curriculum._id} value={curriculum._id}>{curriculum.name}</option>)}
+                    </FormSelect>
+                    <FormSelect id="account-edit-subject" name="subject" label="Subject" value={values.subject} disabled={loadingStudentOptions || saving || !values.curriculum} onChange={handleStudentChange}>
+                      <option value="">Select subject</option>
+                      {subjects.map((subject) => <option key={subject._id} value={subject._id}>{subject.name}</option>)}
+                    </FormSelect>
+                    <FormSelect id="account-edit-topic" name="topic" label="Test topic" value={values.topic} disabled={loadingStudentOptions || saving || !values.subject} onChange={handleStudentChange}>
+                      <option value="">Select test topic</option>
+                      {topics.map((topic) => <option key={topic._id} value={topic._id}>{topic.name}</option>)}
+                    </FormSelect>
+                  </>
+                )}
+              </>
+            )}
             {showAdminRole && !readOnly && (
               <FormSelect
                 id="account-edit-admin-role"

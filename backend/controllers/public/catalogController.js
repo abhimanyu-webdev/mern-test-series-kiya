@@ -56,12 +56,17 @@ function getTestCounts(categories) {
   return new Map(categories.map((category) => [category.id, category.testCount]))
 }
 
-function mapCategories(records, counts, parent = null, extraFields = []) {
+function referenceId(reference) {
+  return reference?._id?.toString() || reference?.toString()
+}
+
+function mapCategories(records, counts, parent = null, extraFields = [], getContextLabel = () => '') {
   return records.map((record) => ({
     id: record._id.toString(),
     name: record.name,
+    displayName: [record.name, getContextLabel(record)].filter(Boolean).join(' — '),
     ...Object.fromEntries(extraFields.map((field) => [field, record[field]])),
-    ...(parent ? { [parent.output]: record[parent.field].toString() } : {}),
+    ...(parent ? { [parent.output]: referenceId(record[parent.field]) } : {}),
     testCount: counts.get(record._id.toString()) || 0,
   }))
 }
@@ -156,19 +161,43 @@ export async function listPublicCatalog(req, res) {
   const [catalog = {}] = await TestSeries.aggregate(pipeline)
   const [countryRecords, gradeRecords, curriculumRecords, subjectRecords, topicRecords] = await Promise.all([
     Country.find({ status: 'active' }).select('name countryCode').sort({ name: 1, _id: 1 }).lean(),
-    Grade.find({ status: 'active' }).select('name country').sort({ name: 1, _id: 1 }).lean(),
-    Curriculum.find({ status: 'active' }).select('name grade').sort({ name: 1, _id: 1 }).lean(),
-    Subject.find({ status: 'active' }).select('name curriculum').sort({ name: 1, _id: 1 }).lean(),
-    TestTopic.find({ status: 'active' }).select('name code subject').sort({ name: 1, _id: 1 }).lean(),
+    Grade.find({ status: 'active' }).select('name country').populate('country', 'name').sort({ name: 1, _id: 1 }).lean(),
+    Curriculum.find({ status: 'active' }).select('name grade').populate({
+      path: 'grade',
+      select: 'name country',
+      populate: { path: 'country', select: 'name' },
+    }).sort({ name: 1, _id: 1 }).lean(),
+    Subject.find({ status: 'active' }).select('name curriculum').populate({
+      path: 'curriculum',
+      select: 'name grade',
+      populate: {
+        path: 'grade',
+        select: 'name country',
+        populate: { path: 'country', select: 'name' },
+      },
+    }).sort({ name: 1, _id: 1 }).lean(),
+    TestTopic.find({ status: 'active' }).select('name code subject').populate({
+      path: 'subject',
+      select: 'name curriculum',
+      populate: {
+        path: 'curriculum',
+        select: 'name grade',
+        populate: {
+          path: 'grade',
+          select: 'name country',
+          populate: { path: 'country', select: 'name' },
+        },
+      },
+    }).sort({ name: 1, _id: 1 }).lean(),
   ])
   const countryIds = new Set(countryRecords.map((record) => record._id.toString()))
-  const activeGrades = gradeRecords.filter((record) => countryIds.has(record.country.toString()))
+  const activeGrades = gradeRecords.filter((record) => countryIds.has(referenceId(record.country)))
   const gradeIds = new Set(activeGrades.map((record) => record._id.toString()))
-  const activeCurriculums = curriculumRecords.filter((record) => gradeIds.has(record.grade.toString()))
+  const activeCurriculums = curriculumRecords.filter((record) => gradeIds.has(referenceId(record.grade)))
   const curriculumIds = new Set(activeCurriculums.map((record) => record._id.toString()))
-  const activeSubjects = subjectRecords.filter((record) => curriculumIds.has(record.curriculum.toString()))
+  const activeSubjects = subjectRecords.filter((record) => curriculumIds.has(referenceId(record.curriculum)))
   const subjectIds = new Set(activeSubjects.map((record) => record._id.toString()))
-  const activeTopics = topicRecords.filter((record) => subjectIds.has(record.subject.toString()))
+  const activeTopics = topicRecords.filter((record) => subjectIds.has(referenceId(record.subject)))
   const total = catalog.total?.[0]?.value || 0
 
   res.set('Cache-Control', 'public, max-age=15, s-maxage=30, stale-while-revalidate=60')
@@ -178,10 +207,43 @@ export async function listPublicCatalog(req, res) {
       testSeries: catalog.testSeries || [],
       categories: {
         countries: mapCategories(countryRecords, getTestCounts(catalog.countries || []), null, ['countryCode']),
-        grades: mapCategories(activeGrades, getTestCounts(catalog.grades || []), { field: 'country', output: 'countryId' }),
-        curriculums: mapCategories(activeCurriculums, getTestCounts(catalog.curriculums || []), { field: 'grade', output: 'gradeId' }),
-        subjects: mapCategories(activeSubjects, getTestCounts(catalog.subjects || []), { field: 'curriculum', output: 'curriculumId' }),
-        topics: mapCategories(activeTopics, getTestCounts(catalog.topics || []), { field: 'subject', output: 'subjectId' }, ['code']),
+        grades: mapCategories(
+          activeGrades,
+          getTestCounts(catalog.grades || []),
+          { field: 'country', output: 'countryId' },
+          [],
+          (grade) => grade.country?.name,
+        ),
+        curriculums: mapCategories(
+          activeCurriculums,
+          getTestCounts(catalog.curriculums || []),
+          { field: 'grade', output: 'gradeId' },
+          [],
+          (curriculum) => [curriculum.grade?.name, curriculum.grade?.country?.name].filter(Boolean).join(', '),
+        ),
+        subjects: mapCategories(
+          activeSubjects,
+          getTestCounts(catalog.subjects || []),
+          { field: 'curriculum', output: 'curriculumId' },
+          [],
+          (subject) => [
+            subject.curriculum?.name,
+            subject.curriculum?.grade?.name,
+            subject.curriculum?.grade?.country?.name,
+          ].filter(Boolean).join(', '),
+        ),
+        topics: mapCategories(
+          activeTopics,
+          getTestCounts(catalog.topics || []),
+          { field: 'subject', output: 'subjectId' },
+          ['code'],
+          (topic) => [
+            topic.subject?.name,
+            topic.subject?.curriculum?.name,
+            topic.subject?.curriculum?.grade?.name,
+            topic.subject?.curriculum?.grade?.country?.name,
+          ].filter(Boolean).join(', '),
+        ),
       },
     },
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },

@@ -366,15 +366,38 @@
 .student-pagebar nav {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid #e8edf5;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fff, #f3f6fb);
+  box-shadow: 0 4px 14px rgb(25 42 69 / 6%);
   color: #7c8799;
   font-size: 0.74rem;
 }
 
 .student-pagebar nav a {
-  color: var(--tg-brand-primary, #bd1d18);
+  padding: 5px 8px;
+  border-radius: 999px;
+  color: #63728a;
   font-weight: 650;
   text-decoration: none;
+  transition: color 160ms ease, background 160ms ease;
+}
+
+.student-pagebar nav a:hover {
+  color: var(--tg-brand-primary, #bd1d18);
+  background: #fff;
+}
+
+.student-pagebar nav > span:last-child {
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tg-brand-primary, #bd1d18) 9%, white);
+  color: #27354c;
+  font-weight: 700;
 }
 
 .student-sidebar-backdrop {

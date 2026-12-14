@@ -3,6 +3,7 @@ import {
   createStudent,
   deleteStudent,
   listStudents,
+  getStudentCreationOptions,
   updateStudent,
 } from '../../controllers/admin/studentController.js'
 import {
@@ -22,6 +23,7 @@ const router = Router()
 router.use(protect)
 router.get('/assignable-test-series', authorizeAdminPermission('testSeries.assignStudents'), asyncHandler(listAssignableTestSeries))
 router.get('/assignable-students', authorizeAdminPermission('testSeries.assignStudents'), asyncHandler(listAssignableStudents))
+router.get('/options', authorizeAdminPermission('students.view'), asyncHandler(getStudentCreationOptions))
 router.get('/', authorizeAdminPermission('students.view'), asyncHandler(listStudents))
 router.post('/', authorizeAdminPermission('students.create'), asyncHandler(createStudent))
 router.get('/:id/wallet', authorizeAdminPermission('students.view'), asyncHandler(getStudentWalletForAdmin))

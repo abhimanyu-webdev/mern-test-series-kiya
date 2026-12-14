@@ -72,7 +72,7 @@ function WebsiteCatalogFilter({ categories, initialFilters = {}, lockedField = "
           >
             <option value="">All {pluralLabels[label] || `${label.toLowerCase()}s`}</option>
             {getOptions(categoryKey, categories, filters).map((item) => (
-              <option value={item.id} key={item.id}>{item.name}</option>
+              <option value={item.id} key={item.id}>{item.displayName || item.name}</option>
             ))}
           </select>
         </label>

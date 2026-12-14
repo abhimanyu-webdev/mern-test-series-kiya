@@ -113,7 +113,7 @@ function WebsiteHomePage() {
               {subjects.map((subject) => (
                 <Link className="web-subject-card" to={categoryPath("subjects", subject.id)} key={subject.id}>
                   <span className="web-subject-icon" aria-hidden="true">▤</span>
-                  <span><strong>{subject.name}</strong><small>{subject.testCount} test{subject.testCount === 1 ? "" : "s"}</small></span>
+                  <span><strong>{subject.displayName || subject.name}</strong><small>{subject.testCount} test{subject.testCount === 1 ? "" : "s"}</small></span>
                   <span className="web-category-arrow" aria-hidden="true">›</span>
                 </Link>
               ))}
@@ -152,7 +152,7 @@ function WebsiteHomePage() {
                   {grades.map((grade) => (
                     <Link to={categoryPath("grades", grade.id)} className="web-discovery-card" key={grade.id}>
                       <span className="web-discovery-icon web-discovery-icon--grade" aria-hidden="true">◆</span>
-                      <span><strong>{grade.name}</strong><small>{grade.testCount} test series</small></span>
+                      <span><strong>{grade.displayName || grade.name}</strong><small>{grade.testCount} test series</small></span>
                       <span aria-hidden="true">→</span>
                     </Link>
                   ))}

@@ -1,14 +1,24 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import FormInput from "../../components/FormInput"
+import FormSelect from "../../components/FormSelect"
 import PageHeader from "../../components/PageHeader"
 import { accountTypes } from "./accountConfig"
+import { getStudentCreationOptions } from "../../services/adminApi"
 
 const emptyValues = {
   name: "",
   email: "",
   password: "",
   confirmPassword: "",
+  parentMobile: "",
+  teacher: "",
+  coordinator: "",
+  country: "",
+  grade: "",
+  curriculum: "",
+  subject: "",
+  topic: "",
 }
 
 function PasswordVisibilityIcon({ visible }) {
@@ -35,11 +45,69 @@ function AccountCreatePage({ accountType }) {
   const [error, setError] = useState("")
   const [passwordVisible, setPasswordVisible] = useState(false)
   const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false)
+  const [studentOptions, setStudentOptions] = useState({
+    countries: [],
+    grades: [],
+    curriculums: [],
+    subjects: [],
+    topics: [],
+    teachers: [],
+    coordinators: [],
+  })
+  const [loadingStudentOptions, setLoadingStudentOptions] = useState(accountType === "student")
   const lowerLabel = account.label.toLowerCase()
+  const grades = studentOptions.grades.filter((grade) =>
+    !values.country || String(grade.country?._id || grade.country) === values.country,
+  )
+  const curriculums = studentOptions.curriculums.filter((curriculum) =>
+    !values.grade || String(curriculum.grade?._id || curriculum.grade) === values.grade,
+  )
+  const subjects = studentOptions.subjects.filter((subject) =>
+    !values.curriculum || String(subject.curriculum?._id || subject.curriculum) === values.curriculum,
+  )
+  const topics = studentOptions.topics.filter((topic) =>
+    !values.subject || String(topic.subject?._id || topic.subject) === values.subject,
+  )
+
+  useEffect(() => {
+    if (accountType !== "student") return undefined
+    let active = true
+    getStudentCreationOptions()
+      .then(({ data }) => {
+        if (active) setStudentOptions(data.data)
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.response?.data?.message || "Student selection options could not be loaded.")
+      })
+      .finally(() => {
+        if (active) setLoadingStudentOptions(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [accountType])
 
   function handleChange(event) {
     const { name, value } = event.target
-    setValues((current) => ({ ...current, [name]: value }))
+    setValues((current) => {
+      const next = { ...current, [name]: value }
+      if (name === "country") {
+        next.grade = ""
+        next.curriculum = ""
+        next.subject = ""
+        next.topic = ""
+      } else if (name === "grade") {
+        next.curriculum = ""
+        next.subject = ""
+        next.topic = ""
+      } else if (name === "curriculum") {
+        next.subject = ""
+        next.topic = ""
+      } else if (name === "subject") {
+        next.topic = ""
+      }
+      return next
+    })
   }
 
   async function handleSubmit(event) {
@@ -57,6 +125,16 @@ function AccountCreatePage({ accountType }) {
         name: values.name.trim(),
         email: values.email.trim(),
         password: values.password,
+        ...(accountType === "student" ? {
+          parentMobile: values.parentMobile.trim(),
+          teacher: values.teacher,
+          coordinator: values.coordinator,
+          country: values.country,
+          grade: values.grade,
+          curriculum: values.curriculum,
+          subject: values.subject,
+          topic: values.topic,
+        } : {}),
       })
       const createdAccount = data.data[account.responseKey]
       navigate(account.basePath, {
@@ -122,6 +200,113 @@ function AccountCreatePage({ accountType }) {
               value={values.email}
               onChange={handleChange}
             />
+            {accountType === "student" && (
+              <>
+                <FormInput
+                  id="student-parent-mobile"
+                  name="parentMobile"
+                  label="Parent mobile number"
+                  type="tel"
+                  placeholder="+91 98765 43210"
+                  autoComplete="tel"
+                  maxLength={20}
+                  value={values.parentMobile}
+                  disabled={saving}
+                  onChange={handleChange}
+                />
+                <FormSelect
+                  id="student-teacher"
+                  name="teacher"
+                  label="Select teacher"
+                  value={values.teacher}
+                  disabled={loadingStudentOptions || saving}
+                  onChange={handleChange}
+                >
+                  <option value="">Select a teacher</option>
+                  {studentOptions.teachers.map((teacher) => (
+                    <option key={teacher._id} value={teacher._id}>{teacher.name}</option>
+                  ))}
+                </FormSelect>
+                <FormSelect
+                  id="student-coordinator"
+                  name="coordinator"
+                  label="Select coordinator"
+                  value={values.coordinator}
+                  disabled={loadingStudentOptions || saving}
+                  onChange={handleChange}
+                >
+                  <option value="">Select a coordinator</option>
+                  {studentOptions.coordinators.map((coordinator) => (
+                    <option key={coordinator._id} value={coordinator._id}>{coordinator.name}</option>
+                  ))}
+                </FormSelect>
+                <FormSelect
+                  id="student-country"
+                  name="country"
+                  label="Country"
+                  value={values.country}
+                  disabled={loadingStudentOptions || saving}
+                  onChange={handleChange}
+                >
+                  <option value="">Select country</option>
+                  {studentOptions.countries.map((country) => (
+                    <option key={country._id} value={country._id}>{country.name}</option>
+                  ))}
+                </FormSelect>
+                <FormSelect
+                  id="student-grade"
+                  name="grade"
+                  label="Grade"
+                  value={values.grade}
+                  disabled={loadingStudentOptions || saving || !values.country}
+                  onChange={handleChange}
+                >
+                  <option value="">Select grade</option>
+                  {grades.map((grade) => (
+                    <option key={grade._id} value={grade._id}>{grade.name}</option>
+                  ))}
+                </FormSelect>
+                <FormSelect
+                  id="student-curriculum"
+                  name="curriculum"
+                  label="Curriculum"
+                  value={values.curriculum}
+                  disabled={loadingStudentOptions || saving || !values.grade}
+                  onChange={handleChange}
+                >
+                  <option value="">Select curriculum</option>
+                  {curriculums.map((curriculum) => (
+                    <option key={curriculum._id} value={curriculum._id}>{curriculum.name}</option>
+                  ))}
+                </FormSelect>
+                <FormSelect
+                  id="student-subject"
+                  name="subject"
+                  label="Subject"
+                  value={values.subject}
+                  disabled={loadingStudentOptions || saving || !values.curriculum}
+                  onChange={handleChange}
+                >
+                  <option value="">Select subject</option>
+                  {subjects.map((subject) => (
+                    <option key={subject._id} value={subject._id}>{subject.name}</option>
+                  ))}
+                </FormSelect>
+                <FormSelect
+                  id="student-topic"
+                  name="topic"
+                  label="Test topic"
+                  value={values.topic}
+                  disabled={loadingStudentOptions || saving || !values.subject}
+                  onChange={handleChange}
+                >
+                  <option value="">Select test topic</option>
+                  {topics.map((topic) => (
+                    <option key={topic._id} value={topic._id}>{topic.name}</option>
+                  ))}
+                </FormSelect>
+              </>
+            )}
             <div className="admin-form-field">
               <label htmlFor={`${accountType}-password`}>Initial password <span>*</span></label>
               <div className="admin-password-input">

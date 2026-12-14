@@ -29,7 +29,7 @@ function WebsiteHeader() {
   }
 
   return (
-    <header className="web-header">
+    <>
       <div className="web-topbar">
         <div className="web-container web-topbar-inner">
           <div className="web-contact-strip">
@@ -50,7 +50,7 @@ function WebsiteHeader() {
         </div>
       </div>
 
-      <div className="web-main-header">
+      <header className="web-main-header">
         <div className="web-container web-header-inner">
           <Link className="web-brand" to="/" aria-label={`${websiteName} home`}>
             <img src={logo} alt={websiteName} />
@@ -92,8 +92,8 @@ function WebsiteHeader() {
             <Link className="web-button web-button--small" to="/register">Create account</Link>
           </div>
         </div>
-      </div>
-    </header>
+      </header>
+    </>
   )
 }
 
