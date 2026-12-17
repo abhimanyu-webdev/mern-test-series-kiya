@@ -3,7 +3,6 @@ import cors from 'cors'
 import cookieParser from 'cookie-parser'
 import dotenv from 'dotenv'
 import express from 'express'
-import { mkdir } from 'node:fs/promises'
 
 import { connectDB } from './config/db.js'
 import {
@@ -62,9 +61,6 @@ app.use(
 
 app.use(express.json({ limit: '200kb' }))
 app.use(cookieParser())
-
-await mkdir(settingsUploadDirectory, { recursive: true })
-await mkdir(questionUploadDirectory, { recursive: true })
 
 // Settings uploads
 app.use(
