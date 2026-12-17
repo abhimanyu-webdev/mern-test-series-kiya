@@ -10,6 +10,7 @@ import {
   submitStudentAttempt as submitStudentAttemptRequest,
 } from "../studentApi"
 import { playTestSound, playTestSoundSequence } from "../testSounds"
+import resolveAssetUrl from "../../services/assetUrl"
 
 const automaticCertificateDownloads = new Map()
 
@@ -452,7 +453,7 @@ function StudentAttemptPage({ attemptApi }) {
                   )}
                 </span>
                 {question.questionText && <p>{question.questionText}</p>}
-                {question.questionImage && <img className="student-question-image" src={question.questionImage} alt="Question visual" onError={(event) => { event.currentTarget.hidden = true }} />}
+                {question.questionImage && <img className="student-question-image" src={resolveAssetUrl(question.questionImage)} alt="Question visual" onError={(event) => { event.currentTarget.hidden = true }} />}
                 <small>{formatAnswer(question)}</small>
                 {typeof question.isCorrect === "boolean" && formatCorrectAnswer(question) && (
                   <small className="student-correct-answer">Correct answer: {formatCorrectAnswer(question)}</small>
@@ -462,7 +463,7 @@ function StudentAttemptPage({ attemptApi }) {
                     const option = question.options[optionIndex]
                     const image = typeof option === "string" ? "" : option?.image
                     return image
-                      ? <img className="student-option-image" key={`${question.id}-result-${optionIndex}`} src={image} alt={`Selected option ${optionIndex + 1}`} onError={(event) => { event.currentTarget.hidden = true }} />
+                      ? <img className="student-option-image" key={`${question.id}-result-${optionIndex}`} src={resolveAssetUrl(image)} alt={`Selected option ${optionIndex + 1}`} onError={(event) => { event.currentTarget.hidden = true }} />
                       : null
                   })}
               </article>
@@ -507,7 +508,7 @@ function StudentAttemptPage({ attemptApi }) {
             </aside>
           )}
           {question.questionText && <h2>{question.questionText}</h2>}
-          {question.questionImage && <img className="student-question-image" src={question.questionImage} alt="Question visual" onError={(event) => { event.currentTarget.hidden = true }} />}
+          {question.questionImage && <img className="student-question-image" src={resolveAssetUrl(question.questionImage)} alt="Question visual" onError={(event) => { event.currentTarget.hidden = true }} />}
           {isChoice && (
             <div className="student-answer-options">
               {question.options.map((option, index) => {
@@ -542,7 +543,7 @@ function StudentAttemptPage({ attemptApi }) {
                     />
                     <span className="student-option-letter">{String.fromCharCode(65 + index)}</span>
                     {optionContent?.text && <span>{optionContent.text}</span>}
-                    {optionContent?.image && <img className="student-option-image" src={optionContent.image} alt={`Option ${String.fromCharCode(65 + index)} visual`} onError={(event) => { event.currentTarget.hidden = true }} />}
+                    {optionContent?.image && <img className="student-option-image" src={resolveAssetUrl(optionContent.image)} alt={`Option ${String.fromCharCode(65 + index)} visual`} onError={(event) => { event.currentTarget.hidden = true }} />}
                   </label>
                 )
               })}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import PageHeader from "../../components/PageHeader"
 import useAdminPermissions from "../../hooks/useAdminPermissions"
+import resolveAssetUrl from "../../../services/assetUrl"
 import {
   getAttemptReview,
   gradeAttemptReview,
@@ -143,7 +144,7 @@ function AttemptReviewDetail() {
                 <strong>{question.marks} marks</strong>
               </header>
               {question.questionText && <h2>{question.questionText}</h2>}
-              {question.questionImage && <img className="admin-review-image" src={question.questionImage} alt="Question visual" />}
+              {question.questionImage && <img className="admin-review-image" src={resolveAssetUrl(question.questionImage)} alt="Question visual" />}
               <div className="admin-review-answer">
                 <span>Student response</span>
                 <p>{formatResponse(question)}</p>

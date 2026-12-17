@@ -8,6 +8,7 @@ import Pagination from "../../components/Pagination"
 import SearchBar from "../../components/SearchBar"
 import StatusBadge from "../../components/StatusBadge"
 import useAdminPermissions from "../../hooks/useAdminPermissions"
+import resolveAssetUrl from "../../../services/assetUrl"
 import {
   deleteQuestion,
   deleteQuestions,
@@ -169,6 +170,18 @@ function QuestionList() {
       render: (question) => (
         <div className="admin-question-row">
           <strong>{question.questionText || (question.questionImage ? "Image-based question" : "Question text unavailable")}</strong>
+          {question.questionImage && (
+            <img className="admin-question-list-image" src={resolveAssetUrl(question.questionImage)} alt="Question visual" onError={(event) => { event.currentTarget.hidden = true }} />
+          )}
+          {Array.isArray(question.options) && question.options.some((option) => typeof option !== "string" && option.image) && (
+            <div className="admin-question-list-option-images">
+              {question.options.map((option, index) => (
+                typeof option !== "string" && option.image
+                  ? <img key={index} src={resolveAssetUrl(option.image)} alt={`Option ${String.fromCharCode(65 + index)} visual`} onError={(event) => { event.currentTarget.hidden = true }} />
+                  : null
+              ))}
+            </div>
+          )}
         </div>
       ),
     },

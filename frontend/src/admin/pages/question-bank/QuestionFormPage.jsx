@@ -4,6 +4,7 @@ import FormInput from "../../components/FormInput"
 import FormSelect from "../../components/FormSelect"
 import PageHeader from "../../components/PageHeader"
 import { createQuestion, getQuestionById, getTestSeries, updateQuestion } from "../../services/adminApi"
+import resolveAssetUrl from "../../../services/assetUrl"
 
 const questionTypeNames = {
   single_choice: "Single choice MCQ",
@@ -100,13 +101,13 @@ function QuestionFormPage({ mode }) {
           questionText: record.questionText,
           readingPassage: record.readingPassage || "",
           questionImage: record.questionImage || "",
-          questionImagePreview: record.questionImage || "",
+          questionImagePreview: resolveAssetUrl(record.questionImage) || "",
           options: record.options?.length
             ? record.options.map((option) => ({
               text: typeof option === "string" ? option : option.text || "",
               image: typeof option === "string" ? "" : option.image || "",
               imageFile: null,
-              imagePreview: typeof option === "string" ? "" : option.image || "",
+              imagePreview: typeof option === "string" ? "" : resolveAssetUrl(option.image) || "",
             }))
             : blankOptions(),
           correctOptionIndexes: record.correctOptionIndexes || [],

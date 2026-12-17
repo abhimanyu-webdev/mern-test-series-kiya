@@ -2094,6 +2094,22 @@
   -webkit-line-clamp: 2;
 }
 
+.admin-question-list-image,
+.admin-question-list-option-images img {
+  width: 64px;
+  height: 48px;
+  border: 1px solid #e3e8f0;
+  border-radius: 5px;
+  object-fit: contain;
+  background: #fff;
+}
+
+.admin-question-list-option-images {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
 .admin-recent-list {
   display: grid;
   margin: 0;
