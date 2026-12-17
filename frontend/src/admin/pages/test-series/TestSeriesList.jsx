@@ -9,7 +9,15 @@ import SearchBar from "../../components/SearchBar"
 import StatusBadge from "../../components/StatusBadge"
 import useAdminPermissions from "../../hooks/useAdminPermissions"
 import AssignTestToStudentModal from "./AssignTestToStudentModal"
-import { deleteTestSeries, getTestSeries } from "../../services/adminApi"
+import {
+  deleteTestSeries,
+  getCountryOptions,
+  getCurriculumOptions,
+  getGradeOptions,
+  getSubjectOptions,
+  getTestSeries,
+  getTopicOptions,
+} from "../../services/adminApi"
 
 const pageSize = 10
 const testTypeNames = {
@@ -24,6 +32,73 @@ const libraryCardPalettes = [
   { start: "#ad5c83", end: "#d07fa1" },
   { start: "#68846a", end: "#8da58b" },
 ]
+
+function AdminTestLibraryFilters({ onApply }) {
+  const [countries, setCountries] = useState([])
+  const [grades, setGrades] = useState([])
+  const [curriculums, setCurriculums] = useState([])
+  const [subjects, setSubjects] = useState([])
+  const [topics, setTopics] = useState([])
+  const [filters, setFilters] = useState({ countryId: "", gradeId: "", curriculumId: "", subjectId: "", topicId: "" })
+
+  useEffect(() => {
+    getCountryOptions().then(({ data }) => setCountries(data.data.countries || [])).catch(() => setCountries([]))
+  }, [])
+
+  useEffect(() => {
+    setGrades([]); setCurriculums([]); setSubjects([]); setTopics([])
+    setFilters((current) => ({ ...current, gradeId: "", curriculumId: "", subjectId: "", topicId: "" }))
+    if (!filters.countryId) return
+    getGradeOptions(filters.countryId).then(({ data }) => setGrades(data.data.grades || [])).catch(() => setGrades([]))
+  }, [filters.countryId])
+
+  useEffect(() => {
+    setCurriculums([]); setSubjects([]); setTopics([])
+    setFilters((current) => ({ ...current, curriculumId: "", subjectId: "", topicId: "" }))
+    if (!filters.gradeId) return
+    getCurriculumOptions(filters.gradeId).then(({ data }) => setCurriculums(data.data.curriculums || [])).catch(() => setCurriculums([]))
+  }, [filters.gradeId])
+
+  useEffect(() => {
+    setSubjects([]); setTopics([])
+    setFilters((current) => ({ ...current, subjectId: "", topicId: "" }))
+    if (!filters.curriculumId) return
+    getSubjectOptions(filters.curriculumId).then(({ data }) => setSubjects(data.data.subjects || [])).catch(() => setSubjects([]))
+  }, [filters.curriculumId])
+
+  useEffect(() => {
+    setTopics([])
+    setFilters((current) => ({ ...current, topicId: "" }))
+    if (!filters.subjectId) return
+    getTopicOptions(filters.subjectId).then(({ data }) => setTopics(data.data.topics || [])).catch(() => setTopics([]))
+  }, [filters.subjectId])
+
+  function update(key, value) {
+    setFilters((current) => ({ ...current, [key]: value }))
+  }
+
+  return (
+    <form className="admin-test-library-filter-grid" onSubmit={(event) => { event.preventDefault(); onApply(filters) }}>
+      {[
+        ["countryId", "Country", countries],
+        ["gradeId", "Grade", grades],
+        ["curriculumId", "Curriculum", curriculums],
+        ["subjectId", "Subject", subjects],
+        ["topicId", "Test topic", topics],
+      ].map(([key, label, options]) => (
+        <label key={key}>
+          <span>{label}</span>
+          <select value={filters[key]} onChange={(event) => update(key, event.target.value)}>
+            <option value="">All {label.toLowerCase()}s</option>
+            {options.map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}
+          </select>
+        </label>
+      ))}
+      <button type="submit" className="admin-button admin-button--primary">Search</button>
+    </form>
+  )
+}
+
 function getAssignmentUnavailableReason(item) {
   if (item.status !== "published") return "Publish this test series before assigning it."
   if (item.activeQuestionCount < item.totalQuestions) return "Add enough active questions before assigning this test."
@@ -50,6 +125,7 @@ function TestSeriesList({ libraryView = false }) {
   const [recordToDelete, setRecordToDelete] = useState(null)
   const [seriesToAssign, setSeriesToAssign] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [hierarchyFilters, setHierarchyFilters] = useState({})
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -65,6 +141,7 @@ function TestSeriesList({ libraryView = false }) {
       page,
       limit: pageSize,
       search,
+      ...hierarchyFilters,
       sortBy: "createdAt",
       sortOrder: "desc",
     })
@@ -82,7 +159,7 @@ function TestSeriesList({ libraryView = false }) {
     return () => {
       active = false
     }
-  }, [page, search, refreshKey])
+  }, [page, search, refreshKey, hierarchyFilters])
 
   function beginLoading() {
     setError("")
@@ -116,7 +193,10 @@ function TestSeriesList({ libraryView = false }) {
   function renderSeriesActions(item) {
     return (
       <div className={`admin-row-actions${libraryView ? " admin-library-actions" : ""}`}>
-        <Link to={`${seriesPath}/${item._id}/view`}>View</Link>
+        {libraryView && can("testLibrary.takeTest") && item.status === "published" && item.activeQuestionCount >= item.totalQuestions && (
+          <Link to={`${basePath}/test-library/${item._id}/attempt`}>Take test</Link>
+        )}
+        {!libraryView && <Link to={`${seriesPath}/${item._id}/view`}>View</Link>}
         {can("testSeries.update") && <Link to={`${seriesPath}/${item._id}/edit`}>Edit</Link>}
         {can("testSeries.assignStudents") && (
           <button
@@ -183,6 +263,19 @@ function TestSeriesList({ libraryView = false }) {
       )}
 
       <section className={`admin-panel admin-country-panel admin-test-series-panel${libraryView ? " admin-test-library-panel" : ""}`}>
+        {libraryView && (
+          <AdminTestLibraryFilters onApply={(filters) => {
+            setLoading(true)
+            setPage(1)
+            setHierarchyFilters({
+              country: filters.countryId || undefined,
+              grade: filters.gradeId || undefined,
+              curriculum: filters.curriculumId || undefined,
+              subject: filters.subjectId || undefined,
+              topic: filters.topicId || undefined,
+            })
+          }} />
+        )}
         <div className="admin-test-series-filter">
           <FilterBar label="Search test series">
             <SearchBar

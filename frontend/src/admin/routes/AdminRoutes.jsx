@@ -23,6 +23,8 @@ import TeacherCreatePage from "../pages/teachers/TeacherCreatePage"
 import TeachersListPage from "../pages/teachers/TeachersListPage"
 import StudentsListPage from "../pages/students/StudentsListPage"
 import StudentCreatePage from "../pages/students/StudentCreatePage"
+import AdminTestAttemptLauncher from "../pages/test-series/AdminTestAttemptLauncher"
+import AdminTestAttemptPage from "../pages/test-series/AdminTestAttemptPage"
 import "../styles/admin.css"
 
 function guard(permission, element) {
@@ -41,7 +43,9 @@ function AdminRoutes() {
         <Route path="curriculums" element={guard("curriculums.view", <CurriculumList />)} />
         <Route path="subjects" element={guard("subjects.view", <SubjectList />)} />
         <Route path="topics" element={guard("topics.view", <TopicList />)} />
-        <Route path="test-library" element={guard("testSeries.view", <TestSeriesList libraryView />)} />
+        <Route path="test-library" element={guard("testLibrary.view", <TestSeriesList libraryView />)} />
+        <Route path="test-library/:id/attempt" element={guard("testLibrary.takeTest", <AdminTestAttemptLauncher />)} />
+        <Route path="test-attempt/:id" element={guard("testLibrary.takeTest", <AdminTestAttemptPage />)} />
         <Route path="test-series" element={guard("testSeries.view", <TestSeriesList />)} />
         <Route path="test-series/new" element={guard("testSeries.create", <TestSeriesFormPage mode="create" />)} />
         <Route path="test-series/:id/edit" element={guard("testSeries.update", <TestSeriesFormPage mode="edit" />)} />

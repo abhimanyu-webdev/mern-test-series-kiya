@@ -1226,6 +1226,34 @@
   object-fit: contain;
 }
 
+.student-reading-passage {
+  max-height: 220px;
+  overflow-y: auto;
+  margin: 12px 0 16px;
+  padding: 12px 14px;
+  border: 1px solid #dfe6f2;
+  border-left: 4px solid #4f78bd;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.student-reading-passage strong {
+  display: block;
+  margin-bottom: 6px;
+  color: #29364d;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.student-reading-passage p {
+  margin: 0;
+  color: #3d4a60;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
 .student-answer-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1264,8 +1292,23 @@
   background: #fff7f6;
 }
 
+.student-answer-option--correct {
+  border-color: #39a873;
+  color: #116743;
+  background: #effaf4;
+  box-shadow: 0 0 0 2px rgb(57 168 115 / 12%);
+}
+
+.student-answer-option--wrong {
+  border-color: #d95c64;
+  color: #9f2630;
+  background: #fff2f3;
+  box-shadow: 0 0 0 2px rgb(217 92 100 / 12%);
+}
+
 .student-option-image {
   display: block;
+  flex: 0 0 calc(100% - 37px);
   width: min(100%, 220px);
   max-height: 170px;
   margin-left: 37px;
@@ -1529,6 +1572,32 @@
   margin: 18px 0 27px;
 }
 
+.student-result-action-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 10px;
+  overflow-x: auto;
+  margin: 17px 0 27px;
+}
+
+.student-result-action-row .student-certificate-result-actions {
+  flex-wrap: nowrap;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.student-result-action-row .student-result-actions {
+  flex-wrap: nowrap;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.student-result-action-row .student-button,
+.student-result-action-row a {
+  white-space: nowrap;
+}
+
 .student-certificate-result-actions {
   display: flex;
   align-items: center;
@@ -1564,6 +1633,11 @@
   border: 1px solid #edf0f5;
   border-radius: 8px;
   background: #fbfcfe;
+}
+
+.student-submitted-answers article.student-submitted-answer--correct {
+  border-color: #91d6b8;
+  background: #f2fbf7;
 }
 
 .student-submitted-answers article > span {
@@ -1605,6 +1679,13 @@
   color: #758197;
   font-size: 0.71rem;
   white-space: pre-wrap;
+}
+
+.student-submitted-answers article small.student-correct-answer {
+  display: block;
+  margin-top: 5px;
+  color: #19805b;
+  font-weight: 700;
 }
 
 .student-notice {

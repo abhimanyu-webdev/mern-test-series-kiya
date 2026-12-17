@@ -3,11 +3,11 @@ import { Link, useOutletContext, useParams } from "react-router-dom"
 import useSiteSettings from "../../services/useSiteSettings"
 import { downloadCertificate } from "../certificatePdf"
 import {
-  advanceStudentQuestion,
-  getStudentAttempt,
-  refreshStudentAttempt,
-  saveStudentAnswer,
-  submitStudentAttempt,
+  advanceStudentQuestion as advanceStudentQuestionRequest,
+  getStudentAttempt as getStudentAttemptRequest,
+  refreshStudentAttempt as refreshStudentAttemptRequest,
+  saveStudentAnswer as saveStudentAnswerRequest,
+  submitStudentAttempt as submitStudentAttemptRequest,
 } from "../studentApi"
 import { playTestSound, playTestSoundSequence } from "../testSounds"
 
@@ -60,9 +60,27 @@ function formatAnswer(question) {
   return question.response.answerText || "Not answered"
 }
 
-function StudentAttemptPage() {
+function formatCorrectAnswer(question) {
+  if (question.questionType === "single_choice" || question.questionType === "multiple_choice") {
+    return (question.correctOptionIndexes || []).map((index) => {
+      const option = question.options[index]
+      return typeof option === "string" ? option : option?.text || (option?.image ? "Image answer" : "")
+    }).filter(Boolean).join(", ")
+  }
+  if (question.questionType === "fill_blanks") return (question.acceptedAnswers || []).join(", ")
+  return question.correctAnswer || question.modelAnswer || ""
+}
+
+function StudentAttemptPage({ attemptApi }) {
+  const getAttemptRequest = attemptApi?.getAttempt || getStudentAttemptRequest
+  const refreshAttemptRequest = attemptApi?.refreshAttempt || refreshStudentAttemptRequest
+  const saveAnswerRequest = attemptApi?.saveAnswer || saveStudentAnswerRequest
+  const advanceQuestionRequest = attemptApi?.advanceQuestion || advanceStudentQuestionRequest
+  const submitAttemptRequest = attemptApi?.submitAttempt || submitStudentAttemptRequest
   const { id } = useParams()
-  const { user } = useOutletContext()
+  const outletContext = useOutletContext() || {}
+  const { user } = outletContext
+  const workspaceBasePath = outletContext.basePath || "/admin"
   const { settings, loading: settingsLoading } = useSiteSettings()
   const [attempt, setAttempt] = useState(null)
   const [loadedId, setLoadedId] = useState("")
@@ -74,8 +92,10 @@ function StudentAttemptPage() {
   const [error, setError] = useState("")
   const [certificateError, setCertificateError] = useState("")
   const [downloadingCertificate, setDownloadingCertificate] = useState(false)
+  const [answerFeedback, setAnswerFeedback] = useState(null)
   const answersRef = useRef(new Map())
   const timersRef = useRef(new Map())
+  const feedbackTimersRef = useRef(new Map())
   const saveQueuesRef = useRef(new Map())
   const advanceLockRef = useRef(false)
   const advanceQuestionRef = useRef(null)
@@ -84,7 +104,8 @@ function StudentAttemptPage() {
   useEffect(() => {
     let active = true
     const timers = timersRef.current
-    getStudentAttempt(id)
+    const feedbackTimers = feedbackTimersRef.current
+    getAttemptRequest(id)
       .then(({ data }) => {
         if (!active) return
         const loadedAttempt = data.data.attempt
@@ -104,13 +125,14 @@ function StudentAttemptPage() {
     return () => {
       active = false
       for (const timer of timers.values()) window.clearTimeout(timer)
+      for (const timer of feedbackTimers.values()) window.clearTimeout(timer)
     }
   }, [id])
 
   const persistAnswer = useCallback((questionId, response, playFeedback = false) => {
     const previous = saveQueuesRef.current.get(questionId) || Promise.resolve()
     setSaveStates((current) => ({ ...current, [questionId]: "saving" }))
-    const next = previous.catch(() => undefined).then(() => saveStudentAnswer(id, {
+    const next = previous.catch(() => undefined).then(() => saveAnswerRequest(id, {
       questionId,
       selectedOptionIndexes: response.selectedOptionIndexes,
       answerText: response.answerText,
@@ -119,7 +141,18 @@ function StudentAttemptPage() {
     return next.then(({ data }) => {
         const isCorrect = data.data?.isCorrect
         if (playFeedback && typeof isCorrect === "boolean") {
+          setAnswerFeedback({ questionId, isCorrect })
           playTestSound(isCorrect ? "correct" : "wrong")
+          const activeQuestion = attempt?.questions?.[attempt.activeQuestionIndex]
+          if (activeQuestion?.id === questionId && attempt.activeQuestionIndex < attempt.questions.length - 1) {
+            const previousTimer = feedbackTimersRef.current.get(questionId)
+            if (previousTimer) window.clearTimeout(previousTimer)
+            const timer = window.setTimeout(() => {
+              feedbackTimersRef.current.delete(questionId)
+              advanceQuestionRef.current?.(false)
+            }, 1100)
+            feedbackTimersRef.current.set(questionId, timer)
+          }
         }
         setSaveStates((current) => ({ ...current, [questionId]: "saved" }))
         return data
@@ -132,7 +165,11 @@ function StudentAttemptPage() {
       .finally(() => {
         if (saveQueuesRef.current.get(questionId) === next) saveQueuesRef.current.delete(questionId)
       })
-  }, [id])
+  }, [attempt?.activeQuestionIndex, attempt?.questions, id])
+
+  useEffect(() => {
+    setAnswerFeedback(null)
+  }, [attempt?.activeQuestionIndex])
 
   const updateResponse = useCallback((questionId, response, playFeedback = false) => {
     answersRef.current.set(questionId, response)
@@ -172,7 +209,7 @@ function StudentAttemptPage() {
         const response = answersRef.current.get(activeQuestion.id) || activeQuestion.response
         await persistAnswer(activeQuestion.id, response)
       }
-      const { data } = await submitStudentAttempt(id)
+      const { data } = await submitAttemptRequest(id)
       setAttempt(data.data.attempt)
     } catch (requestError) {
       const submittedAttempt = requestError.response?.data?.data?.attempt
@@ -226,7 +263,7 @@ function StudentAttemptPage() {
         await persistAnswer(activeQuestion.id, response)
       }
 
-      const { data } = await advanceStudentQuestion(id, activeQuestion.id, automatic)
+      const { data } = await advanceQuestionRequest(id, activeQuestion.id, automatic)
       setAttempt(data.data.attempt)
     } catch (requestError) {
       const serverAttempt = requestError.response?.data?.data?.attempt
@@ -257,7 +294,7 @@ function StudentAttemptPage() {
 
     let active = true
     const interval = window.setInterval(() => {
-      refreshStudentAttempt(id)
+      refreshAttemptRequest(id)
         .then(({ data }) => {
           if (!active) return
           setAttempt(data.data.attempt)
@@ -382,6 +419,7 @@ function StudentAttemptPage() {
             </>
           )}
           {certificateError && <p className="student-notice student-notice--error" role="alert">{certificateError}</p>}
+          <div className="student-result-action-row">
           {attempt.resultsReleased && attempt.scoreIsFinal && (
             <div className="student-certificate-result-actions">
               <button
@@ -392,18 +430,19 @@ function StudentAttemptPage() {
               >
                 {downloadingCertificate ? "Preparing certificate..." : "Download certificate PDF"}
               </button>
-              <Link to="/student/certificates">View all certificates</Link>
+              {!attemptApi?.isAdmin && <Link to="/student/certificates">View all certificates</Link>}
             </div>
           )}
           {attempt.pendingReviewCount > 0 && <p>{attempt.pendingReviewCount} written answer{attempt.pendingReviewCount === 1 ? "" : "s"} awaiting review.</p>}
           <div className="student-result-actions">
-            <Link className="student-button student-button--primary" to="/student/attempts">View all attempts</Link>
-            <Link className="student-button student-button--secondary" to="/student">Browse tests</Link>
+            {!attemptApi?.isAdmin && <Link className="student-button student-button--primary" to="/student/attempts">View all attempts</Link>}
+            <Link className="student-button student-button--secondary" to={attemptApi?.isAdmin ? `${workspaceBasePath}/test-library` : "/student"}>Browse tests</Link>
+          </div>
           </div>
           <div className="student-submitted-answers">
             <h2>Your submitted answers</h2>
             {attempt.questions.map((question, index) => (
-              <article key={question.id}>
+              <article key={question.id} className={question.isCorrect ? "student-submitted-answer--correct" : ""}>
                 <span>
                   Question {index + 1}
                   {typeof question.isCorrect === "boolean" && (
@@ -415,6 +454,9 @@ function StudentAttemptPage() {
                 {question.questionText && <p>{question.questionText}</p>}
                 {question.questionImage && <img className="student-question-image" src={question.questionImage} alt="Question visual" onError={(event) => { event.currentTarget.hidden = true }} />}
                 <small>{formatAnswer(question)}</small>
+                {typeof question.isCorrect === "boolean" && formatCorrectAnswer(question) && (
+                  <small className="student-correct-answer">Correct answer: {formatCorrectAnswer(question)}</small>
+                )}
                 {(question.questionType === "single_choice" || question.questionType === "multiple_choice")
                   && question.response.selectedOptionIndexes.map((optionIndex) => {
                     const option = question.options[optionIndex]
@@ -458,6 +500,12 @@ function StudentAttemptPage() {
             <span>Question {activeIndex + 1} of {attempt.questions.length}</span>
             <span>{question.marks} mark{question.marks === 1 ? "" : "s"}</span>
           </div>
+          {question.readingPassage && (
+            <aside className="student-reading-passage" aria-label="Reading passage">
+              <strong>Reading passage</strong>
+              <p>{question.readingPassage}</p>
+            </aside>
+          )}
           {question.questionText && <h2>{question.questionText}</h2>}
           {question.questionImage && <img className="student-question-image" src={question.questionImage} alt="Question visual" onError={(event) => { event.currentTarget.hidden = true }} />}
           {isChoice && (
@@ -466,7 +514,18 @@ function StudentAttemptPage() {
                 const checked = response.selectedOptionIndexes.includes(index)
                 const optionContent = typeof option === "string" ? { text: option, image: "" } : option
                 return (
-                  <label className={`student-answer-option${checked ? " student-answer-option--selected" : ""}`} key={`${question.id}-${index}`}>
+                  <label
+                    className={[
+                      "student-answer-option",
+                      checked ? " student-answer-option--selected" : "",
+                      answerFeedback?.questionId === question.id && checked
+                        ? answerFeedback.isCorrect
+                          ? " student-answer-option--correct"
+                          : " student-answer-option--wrong"
+                        : "",
+                    ].join("")}
+                    key={`${question.id}-${index}`}
+                  >
                     <input
                       type={question.questionType === "single_choice" ? "radio" : "checkbox"}
                       name={`answer-${question.id}`}
@@ -479,7 +538,7 @@ function StudentAttemptPage() {
                             : response.selectedOptionIndexes.filter((item) => item !== index)
                         updateResponse(question.id, { selectedOptionIndexes, answerText: "" }, true)
                       }}
-                      disabled={advancing || submitting || question.isLocked}
+                      disabled={advancing || submitting || question.isLocked || answerFeedback?.questionId === question.id}
                     />
                     <span className="student-option-letter">{String.fromCharCode(65 + index)}</span>
                     {optionContent?.text && <span>{optionContent.text}</span>}
@@ -492,7 +551,18 @@ function StudentAttemptPage() {
           {question.questionType === "true_false" && (
             <div className="student-answer-options">
               {["true", "false"].map((value) => (
-                <label className={`student-answer-option${response.answerText === value ? " student-answer-option--selected" : ""}`} key={value}>
+                <label
+                  className={[
+                    "student-answer-option",
+                    response.answerText === value ? " student-answer-option--selected" : "",
+                    answerFeedback?.questionId === question.id && response.answerText === value
+                      ? answerFeedback.isCorrect
+                        ? " student-answer-option--correct"
+                        : " student-answer-option--wrong"
+                      : "",
+                  ].join("")}
+                  key={value}
+                >
                   <input
                     type="radio"
                     name={`answer-${question.id}`}
@@ -500,7 +570,7 @@ function StudentAttemptPage() {
                     onChange={() => {
                       updateResponse(question.id, { selectedOptionIndexes: [], answerText: value }, true)
                     }}
-                    disabled={advancing || submitting || question.isLocked}
+                    disabled={advancing || submitting || question.isLocked || answerFeedback?.questionId === question.id}
                   />
                   <span>{value === "true" ? "True" : "False"}</span>
                 </label>

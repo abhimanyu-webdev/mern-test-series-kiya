@@ -62,6 +62,14 @@ export const adminPermissionGroups = [
     ],
   },
   {
+    key: 'testLibrary',
+    label: 'Test Library panel',
+    permissions: [
+      { key: 'testLibrary.view', label: 'View Test Library' },
+      { key: 'testLibrary.takeTest', label: 'Take tests in Test Library' },
+    ],
+  },
+  {
     key: 'questions',
     label: 'Question bank',
     permissions: [

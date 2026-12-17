@@ -13,6 +13,7 @@ import {
   deleteQuestions,
   duplicateQuestion,
   getQuestions,
+  getTestSeries,
 } from "../../services/adminApi"
 
 const pageSize = 10
@@ -42,6 +43,14 @@ function QuestionList() {
   const [questionToDelete, setQuestionToDelete] = useState(null)
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [testSeriesOptions, setTestSeriesOptions] = useState([])
+  const [testSeriesId, setTestSeriesId] = useState("")
+
+  useEffect(() => {
+    getTestSeries({ page: 1, limit: 100, sortBy: "title", sortOrder: "asc" })
+      .then(({ data }) => setTestSeriesOptions(data.data.testSeries || []))
+      .catch(() => setTestSeriesOptions([]))
+  }, [])
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -53,7 +62,7 @@ function QuestionList() {
 
   useEffect(() => {
     let active = true
-    getQuestions({ page, limit: pageSize, search, sortBy: "createdAt", sortOrder: "desc" })
+    getQuestions({ page, limit: pageSize, search, testSeries: testSeriesId || undefined, sortBy: "createdAt", sortOrder: "desc" })
       .then(({ data }) => {
         if (!active) return
         setQuestions(data.data.questions)
@@ -68,7 +77,7 @@ function QuestionList() {
     return () => {
       active = false
     }
-  }, [page, search, refreshKey])
+  }, [page, search, refreshKey, testSeriesId])
 
   function beginLoading() {
     setError("")
@@ -193,8 +202,25 @@ function QuestionList() {
       {error && <p className="admin-notice admin-notice--error" role="alert">{error}</p>}
 
       <section className="admin-panel admin-country-panel">
-        <FilterBar label="Question search">
+        <FilterBar label="Question search" className="admin-question-filter">
           <SearchBar value={query} onChange={(value) => { setError(""); setLoading(value.trim() !== search); setSelectedIds([]); setQuery(value) }} placeholder="Search question text" label="Search questions" />
+          <label className="admin-filter-select">
+            <span>Test series</span>
+            <select
+              value={testSeriesId}
+              onChange={(event) => {
+                setTestSeriesId(event.target.value)
+                setPage(1)
+                setLoading(true)
+                setSelectedIds([])
+              }}
+            >
+              <option value="">All test series</option>
+              {testSeriesOptions.map((series) => (
+                <option key={series._id} value={series._id}>{series.title}</option>
+              ))}
+            </select>
+          </label>
         </FilterBar>
 
         {can("questions.delete") && <div className="admin-question-bulk-actions">

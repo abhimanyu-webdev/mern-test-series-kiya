@@ -50,6 +50,12 @@ const questionSchema = new mongoose.Schema(
       default: '',
       maxlength: 8000,
     },
+    readingPassage: {
+      type: String,
+      trim: true,
+      default: '',
+      maxlength: 20000,
+    },
     questionImage: {
       type: String,
       trim: true,

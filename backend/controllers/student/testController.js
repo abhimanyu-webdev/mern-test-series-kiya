@@ -28,6 +28,7 @@ import { toStudentOption } from '../../services/questionRules.js'
 const questionSelection = [
   'questionType',
   'questionText',
+  'readingPassage',
   'questionImage',
   'options',
   'marks',
@@ -143,6 +144,7 @@ function getPublicQuestion(question, showResult) {
     id: question.question.toString(),
     questionType: question.questionType,
     questionText: question.questionText,
+    readingPassage: question.readingPassage || '',
     questionImage: question.questionImage,
     options: question.options,
     marks: question.marks,
@@ -151,7 +153,13 @@ function getPublicQuestion(question, showResult) {
       answerText: question.response?.answerText || '',
     },
     isLocked: Boolean(question.isLocked),
-    ...(showResult ? { isCorrect: question.awardedMarks >= question.marks } : {}),
+    ...(showResult ? {
+      isCorrect: question.awardedMarks >= question.marks,
+      correctOptionIndexes: question.correctOptionIndexes || [],
+      correctAnswer: question.correctAnswer || '',
+      acceptedAnswers: question.acceptedAnswers || [],
+      modelAnswer: question.modelAnswer || '',
+    } : {}),
   }
 }
 
@@ -282,7 +290,7 @@ export async function listAvailableTestSeries(req, res) {
 
 export async function getAvailableTestSeries(req, res) {
   const series = await getAvailableSeries(req.params.id)
-  await enforceAssignedTestGate(req.userId, series._id)
+  if (!req.adminAccess) await enforceAssignedTestGate(req.userId, series._id)
   const [activeQuestionCount, attempt] = await Promise.all([
     Question.countDocuments({ testSeries: series._id, status: 'active' }),
     TestAttempt.findOne({ student: req.userId, testSeries: series._id })
@@ -341,9 +349,11 @@ async function selectQuestions(series) {
 
 export async function startTestAttempt(req, res) {
   const series = await getAvailableSeries(req.params.id)
-  const existingAttempt = await TestAttempt.findOne({ student: req.userId, testSeries: series._id })
-    .select(getAnswerKeySelection())
-  if (existingAttempt) {
+  const isAdminAttempt = Boolean(req.adminAccess)
+  const existingAttempt = isAdminAttempt
+    ? null
+    : await TestAttempt.findOne({ student: req.userId, testSeries: series._id }).select(getAnswerKeySelection())
+  if (existingAttempt && !isAdminAttempt) {
     if (existingAttempt.status === 'in_progress' && existingAttempt.deadlineAt > new Date()) {
       await advanceTimedOutQuestions(existingAttempt)
       return res.status(200).json({
@@ -379,16 +389,19 @@ export async function startTestAttempt(req, res) {
     throw createHttpError(409, 'This test is not ready yet. Please contact the administrator.')
   }
 
-  await chargeTokensForTest({
-    studentId: req.userId,
-    testSeriesId: series._id,
-    testSeriesTitle: series.title,
-    amount: series.totalQuestions,
-  })
+  if (!req.adminAccess) {
+    await chargeTokensForTest({
+      studentId: req.userId,
+      testSeriesId: series._id,
+      testSeriesTitle: series.title,
+      amount: series.totalQuestions,
+    })
+  }
 
   const startedAt = new Date()
   try {
     const attempt = await TestAttempt.create({
+      isAdminAttempt,
       student: req.userId,
       testSeries: series._id,
       testSeriesTitle: series.title,
@@ -398,6 +411,7 @@ export async function startTestAttempt(req, res) {
         question: question._id,
         questionType: question.questionType,
         questionText: question.questionText,
+        readingPassage: question.readingPassage,
         questionImage: question.questionImage,
         options: (question.options || []).map(toStudentOption),
         marks: question.marks,

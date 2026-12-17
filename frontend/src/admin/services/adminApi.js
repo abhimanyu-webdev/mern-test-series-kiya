@@ -115,6 +115,26 @@ export function getTestSeries(params) {
   return adminApi.get("/test-series", { params })
 }
 
+export function startAdminTestAttempt(id) {
+  return adminApi.post(`/test-series/${id}/attempts`)
+}
+
+export function getAdminTestAttempt(id) {
+  return adminApi.get(`/test-series/attempts/${id}`)
+}
+
+export function saveAdminTestAnswer(id, answer) {
+  return adminApi.patch(`/test-series/attempts/${id}/answers`, answer)
+}
+
+export function advanceAdminTestQuestion(id, questionId, automatic = false) {
+  return adminApi.post(`/test-series/attempts/${id}/advance`, { questionId, automatic })
+}
+
+export function submitAdminTestAttempt(id) {
+  return adminApi.post(`/test-series/attempts/${id}/submit`)
+}
+
 export function getTestSeriesOptions(topic) {
   return adminApi.get("/test-series/options", { params: { topic } })
 }

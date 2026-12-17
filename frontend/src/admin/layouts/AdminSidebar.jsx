@@ -8,7 +8,7 @@ const menuSections = [
     label: "Workspace",
     items: [
       { label: "Dashboard", to: "/admin", icon: "dashboard", end: true, permission: "dashboard.view" },
-      { label: "Test Library", to: "/admin/test-library", icon: "library", permission: "testSeries.view" },
+      { label: "Test Library", to: "/admin/test-library", icon: "library", permission: "testLibrary.view" },
     ],
   },
   {

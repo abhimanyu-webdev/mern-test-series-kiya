@@ -32,6 +32,11 @@ const attemptQuestionSchema = new mongoose.Schema(
       required: true,
       maxlength: 8000,
     },
+    readingPassage: {
+      type: String,
+      default: '',
+      maxlength: 20000,
+    },
     questionImage: {
       type: String,
       default: '',
@@ -102,6 +107,11 @@ const attemptQuestionSchema = new mongoose.Schema(
 
 const testAttemptSchema = new mongoose.Schema(
   {
+    isAdminAttempt: {
+      type: Boolean,
+      default: false,
+      index: false,
+    },
     student: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
@@ -198,7 +208,10 @@ const testAttemptSchema = new mongoose.Schema(
   { timestamps: true },
 )
 
-testAttemptSchema.index({ student: 1, testSeries: 1 }, { unique: true })
+testAttemptSchema.index(
+  { student: 1, testSeries: 1 },
+  { unique: true, partialFilterExpression: { isAdminAttempt: false } },
+)
 testAttemptSchema.index({ status: 1, resultsReleased: 1, updatedAt: -1 })
 
 const TestAttempt = mongoose.model('TestAttempt', testAttemptSchema)

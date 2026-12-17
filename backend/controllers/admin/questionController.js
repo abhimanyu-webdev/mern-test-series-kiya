@@ -32,6 +32,7 @@ const allowedInputFields = [
   'testSeries',
   'questionType',
   'questionText',
+  'readingPassage',
   'questionImage',
   'options',
   'correctOptionIndexes',
@@ -82,7 +83,7 @@ function getQuestionInput(body) {
   for (const field of ['questionType', 'difficulty', 'status']) {
     if (typeof input[field] === 'string') input[field] = input[field].toLowerCase()
   }
-  for (const field of ['questionText', 'questionImage', 'correctAnswer', 'modelAnswer', 'explanation', 'solution']) {
+  for (const field of ['questionText', 'readingPassage', 'questionImage', 'correctAnswer', 'modelAnswer', 'explanation', 'solution']) {
     if (typeof input[field] === 'string') input[field] = input[field].trim()
   }
   if (Object.hasOwn(input, 'options')) {
@@ -314,6 +315,14 @@ function normalizeAnswerFields(question) {
 }
 
 async function getTestSeriesFilter(req) {
+  if (req.query.testSeries) {
+    assertValidObjectId(req.query.testSeries, 'testSeries')
+    const testSeries = await TestSeries.findOne(withOwnershipFilter(req, { _id: req.query.testSeries }))
+      .select('_id')
+      .lean()
+    if (!testSeries) throw createHttpError(404, 'Selected test series was not found.')
+    return { testSeries: testSeries._id }
+  }
   const hierarchyFilter = await resolveHierarchyFilter(req.query, 'question')
   return hierarchyFilter || {}
 }
@@ -483,6 +492,7 @@ export async function duplicateQuestion(req, res) {
       testSeries: original.testSeries,
       questionType: original.questionType,
       questionText: original.questionText,
+      readingPassage: original.readingPassage,
       questionImage: original.questionImage,
       options: original.options,
       correctOptionIndexes: original.correctOptionIndexes,

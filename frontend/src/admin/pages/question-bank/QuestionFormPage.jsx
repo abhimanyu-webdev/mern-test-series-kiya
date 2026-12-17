@@ -27,6 +27,7 @@ const initialValues = {
   testSeries: "",
   questionType: "single_choice",
   questionText: "",
+  readingPassage: "",
   questionImage: "",
   questionImageFile: null,
   questionImagePreview: "",
@@ -97,6 +98,7 @@ function QuestionFormPage({ mode }) {
           testSeries: series?._id || "",
           questionType: record.questionType,
           questionText: record.questionText,
+          readingPassage: record.readingPassage || "",
           questionImage: record.questionImage || "",
           questionImagePreview: record.questionImage || "",
           options: record.options?.length
@@ -220,6 +222,7 @@ function QuestionFormPage({ mode }) {
       testSeries: values.testSeries,
       questionType: values.questionType,
       questionText: values.questionText,
+      readingPassage: values.readingPassage,
       questionImage: values.questionImage,
       questionImageFile: values.questionImageFile,
       optionImageFiles: Object.fromEntries(values.options.map((option, index) => [index, option.imageFile])),
@@ -288,6 +291,11 @@ function QuestionFormPage({ mode }) {
               <label htmlFor="question-text">Question text</label>
               <textarea id="question-text" name="questionText" className="admin-input admin-textarea" rows={4} maxLength={8000} disabled={readOnly} value={values.questionText} onChange={handleChange} />
               <small className="admin-form-help">Provide text, an image, or both.</small>
+            </div>
+            <div className="admin-form-field admin-form-field--full">
+              <label htmlFor="reading-passage">Reading comprehension passage (optional)</label>
+              <textarea id="reading-passage" name="readingPassage" className="admin-input admin-textarea" rows={8} maxLength={20000} disabled={readOnly} value={values.readingPassage} onChange={handleChange} />
+              <small className="admin-form-help">This passage will appear above the question during the test.</small>
             </div>
             <div className="admin-form-field admin-form-field--full">
               <label htmlFor="question-image">Question image (optional)</label>
@@ -422,6 +430,12 @@ function QuestionFormPage({ mode }) {
           {showPreview && (
             <section className="admin-question-preview" aria-label="Question preview">
               <span className="admin-eyebrow">{questionTypeNames[values.questionType]} · {values.marks || 0} marks</span>
+              {values.readingPassage && (
+                <aside className="admin-reading-passage-preview">
+                  <strong>Reading passage</strong>
+                  <p>{values.readingPassage}</p>
+                </aside>
+              )}
               {values.questionText && <p>{values.questionText}</p>}
               {values.questionImagePreview && <img src={values.questionImagePreview} alt="Question visual" onError={(event) => { event.currentTarget.hidden = true }} />}
               {isChoice && <ol type="A">{values.options.map((option, index) => (

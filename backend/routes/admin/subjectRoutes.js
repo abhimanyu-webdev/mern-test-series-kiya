@@ -9,14 +9,14 @@ import {
   updateSubject,
 } from '../../controllers/admin/subjectController.js'
 import asyncHandler from '../../middleware/asyncHandler.js'
-import { authorizeAdminPermission } from '../../middleware/authorizeAdminPermission.js'
+import { authorizeAdminPermission, authorizeAdminPermissionAny } from '../../middleware/authorizeAdminPermission.js'
 import protect from '../../middleware/authMiddleware.js'
 
 const router = Router()
 
 router.use(protect)
 router.get('/', authorizeAdminPermission('subjects.view'), asyncHandler(listSubjects))
-router.get('/options', authorizeAdminPermission('subjects.view'), asyncHandler(listSubjectOptions))
+router.get('/options', authorizeAdminPermissionAny('subjects.view', 'testLibrary.view'), asyncHandler(listSubjectOptions))
 router.get('/curriculum-options', authorizeAdminPermission('subjects.view'), asyncHandler(listSubjectCurriculumOptions))
 router.post('/', authorizeAdminPermission('subjects.create'), asyncHandler(createSubject))
 router.get('/:id', authorizeAdminPermission('subjects.view'), asyncHandler(getSubject))

@@ -1,6 +1,6 @@
-function FilterBar({ children, label = "Record search" }) {
+function FilterBar({ children, label = "Record search", className = "" }) {
   return (
-    <section className="admin-filter-bar" aria-label={label}>
+    <section className={`admin-filter-bar${className ? ` ${className}` : ""}`} aria-label={label}>
       <div className="admin-filter-controls">{children}</div>
     </section>
   )
